@@ -318,8 +318,9 @@ export function createCarPhysics(stage) {
       state.x += state.vx * subDt;
       state.z += state.vz * subDt;
 
-      // Vertical surface tracking + True Ballistic Newtonian Jump Liftoff!
-      // Car leaves the ground the exact instant the crest drops away faster than gravity (9.81 m/s²).
+      // Vertical surface tracking + Real Suspension-Droop Ballistic Jump Liftoff!
+      // Car body always obeys ballistic gravity when crest curvature exceeds 9.81 m/s² (zero gluing!),
+      // and tires stay planted through 7cm of suspension droop so spline vertices NEVER cause micro-hops!
       const postProj = stage.projectToRoad(state.x, state.z, state.roadIndex);
       state.roadIndex = postProj.index;
       const groundY = stage.samplePhysicsHeight(state.x, state.z);
@@ -328,28 +329,26 @@ export function createCarPhysics(stage) {
       const newFwd = state.vx * newFx + state.vz * newFz;
       const slopeVy = postProj.slope * Math.max(0, newFwd);
 
-      if (!state.airborne) {
-        const freeVy = state.vy - GRAVITY * subDt;
-        const freeY = state.y + state.vy * subDt - 0.5 * GRAVITY * subDt * subDt;
-        if (newFwd > 12 && (state.vy - slopeVy) > GRAVITY * subDt && freeY >= groundY - 0.002) {
+      const gravAir = 10.2;
+      const freeVy = state.vy - gravAir * subDt;
+      const freeY = state.y + state.vy * subDt - 0.5 * gravAir * subDt * subDt;
+
+      if (freeY > groundY && (state.airborne || newFwd > 11)) {
+        state.y = freeY;
+        state.vy = freeVy;
+        // Wheels leave the ground cleanly once clearance exceeds 7cm of rally suspension droop!
+        if (!state.airborne && state.y - groundY > 0.07) {
           state.airborne = true;
-          state.y = Math.max(groundY, freeY);
-          state.vy = freeVy;
-        } else {
-          state.y = groundY;
-          state.vy = slopeVy;
         }
       } else {
-        state.vy -= 10.2 * subDt;
-        state.y += state.vy * subDt;
-        if (state.y <= groundY) {
+        if (state.airborne) {
           // Suspension landing compression thud proportional to vertical impact speed
           const impact = Math.max(0, slopeVy - state.vy);
           suspPitchVel -= Math.min(1.5, impact * 0.14);
-          state.y = groundY;
-          state.vy = slopeVy;
           state.airborne = false;
         }
+        state.y = groundY;
+        state.vy = slopeVy;
       }
 
       // Concrete Bridge Guardrails / Soft Outer Valley Berm
