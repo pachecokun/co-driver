@@ -76,19 +76,23 @@ input {
   inset: 0;
   z-index: 30;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: calc(14px + var(--safe-top)) 14px calc(14px + var(--safe-bottom));
+  padding: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
   background: radial-gradient(circle at 50% 20%, rgba(28, 39, 54, 0.72), rgba(9, 13, 19, 0.92));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
 
 .lobby-card {
   width: 100%;
   max-width: 540px;
+  max-height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--surface-solid);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -1564,18 +1568,155 @@ body:not(.is-solo-driver) .solo-key {
 /* RESPONSIVE MOBILE PORTRAIT ADJUSTMENTS                    */
 /* ========================================================= */
 @media (max-width: 680px) {
+  .lobby-card {
+    padding: 12px;
+    border-radius: 16px;
+  }
+  .lobby-header {
+    margin-bottom: 10px;
+  }
+  .lobby-header h1 {
+    font-size: 22px;
+  }
+  .subtitle {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .brand-badge {
+    font-size: 9.5px;
+    padding: 3px 8px;
+  }
+  .lobby-section {
+    margin-bottom: 9px;
+  }
+  .section-label {
+    font-size: 10px;
+    margin-bottom: 5px;
+  }
   .role-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
   }
   .role-btn {
     flex-direction: row;
     align-items: center;
-    gap: 10px;
+    padding: 8px 9px;
+    gap: 7px;
+  }
+  .role-icon {
+    font-size: 17px;
+  }
+  .role-title {
+    font-size: 12px;
   }
   .role-btn .role-desc {
-    margin-left: auto;
-    max-width: 55%;
-    text-align: right;
+    display: none;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  #notebook-mode-section .preset-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chip-btn {
+    padding: 7px 3px;
+    font-size: 10.5px;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .groupb-row {
+    padding: 6px 9px;
+  }
+  .groupb-toggle {
+    font-size: 11px;
+  }
+  .input-group input {
+    font-size: 13px;
+    padding: 7px 8px;
+  }
+  .secondary-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+  .pairing-box {
+    padding: 9px;
+  }
+  .room-code-text {
+    font-size: 22px;
+  }
+  .hint-text {
+    font-size: 10.5px;
+    margin-top: 5px;
+  }
+  .primary-btn {
+    padding: 11px 14px;
+    font-size: 14px;
+  }
+  /* Compact Top Bar so pills never overflow narrow phone screens */
+  .top-bar {
+    gap: 4px;
+    padding: calc(6px + var(--safe-top)) calc(6px + var(--safe-right)) 6px calc(6px + var(--safe-left));
+  }
+  .top-left, .top-right {
+    gap: 4px;
+  }
+  .top-center {
+    min-width: 78px;
+    padding: 3px 8px;
+  }
+  .stage-timer {
+    font-size: 12.5px;
+  }
+  .progress-track {
+    width: 62px;
+  }
+  .pill-btn, .pill-info {
+    height: 30px;
+    padding: 0 7px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .lang-knob.compact {
+    height: 30px;
+    padding: 2px;
+  }
+  .lang-knob.compact .lang-opt {
+    padding: 3px 6px;
+    font-size: 10px;
+  }
+  /* Compact Finish & Replay menus */
+  .finish-card h2 {
+    font-size: 22px;
+  }
+  .finish-time {
+    font-size: 34px;
+    margin-bottom: 10px;
+  }
+  .stats-grid {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stat-box {
+    padding: 7px;
+  }
+  .stat-val {
+    font-size: 14px;
+  }
+  .replay-deck {
+    padding: 7px 8px;
+    gap: 6px;
+  }
+  .replay-cam-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  .replay-time-label {
+    font-size: 10px;
+    min-width: 76px;
   }
   .nav-dock {
     flex-direction: column;
@@ -2013,5 +2154,122 @@ body:not(.is-solo-driver) .solo-key {
 
   .cd-state {
     display: none;
+  }
+}
+
+/* Mobile Landscape (short viewport height <= 540px): Compact Lobby & Finish Modal that fit cleanly on screen! */
+@media (max-height: 540px) {
+  .lobby-card {
+    max-width: min(680px, 96vw);
+    padding: 10px 14px;
+    border-radius: 14px;
+  }
+  .lobby-header {
+    margin-bottom: 6px;
+  }
+  .lobby-header h1 {
+    font-size: 19px;
+    display: inline-block;
+  }
+  .subtitle,
+  .role-desc,
+  .hint-text {
+    display: none;
+  }
+  .lobby-section {
+    margin-bottom: 7px;
+  }
+  .section-label {
+    font-size: 9.5px;
+    margin-bottom: 4px;
+  }
+  .role-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .role-btn {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    gap: 5px;
+  }
+  .role-icon {
+    font-size: 15px;
+  }
+  .role-title {
+    font-size: 11px;
+  }
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  #notebook-mode-section .preset-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chip-btn {
+    padding: 5px 4px;
+    font-size: 10.5px;
+    text-align: center;
+  }
+  .groupb-row {
+    padding: 5px 8px;
+    margin-bottom: 4px;
+  }
+  .groupb-toggle {
+    font-size: 10.5px;
+  }
+  .input-group input {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+  .secondary-btn {
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+  .pairing-box {
+    padding: 7px 10px;
+  }
+  .room-code-text {
+    font-size: 20px;
+  }
+  .voice-opt-row {
+    margin-top: 5px;
+  }
+  .primary-btn {
+    padding: 9px 14px;
+    font-size: 13px;
+  }
+  .finish-card {
+    max-width: 460px;
+  }
+  .finish-card h2 {
+    font-size: 19px;
+    margin: 2px 0;
+  }
+  .finish-time {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .stat-box {
+    padding: 5px;
+  }
+  .stat-val {
+    font-size: 13px;
+  }
+  .replay-launch-btn {
+    margin-bottom: 5px;
+  }
+  .text-btn {
+    margin-top: 4px;
+    padding: 4px;
+    font-size: 11.5px;
   }
 }
