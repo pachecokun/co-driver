@@ -442,10 +442,21 @@ function isInFullscreen() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
 }
 
+const FS_ENTER_SVG =
+  '<svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+const FS_EXIT_SVG =
+  '<svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+
 function syncFullscreenButtons() {
-  const icon = isInFullscreen() ? '🗗' : '⛶';
-  if (els.fullscreenBtn) els.fullscreenBtn.textContent = icon;
-  if (els.lobbyFullscreenBtn) els.lobbyFullscreenBtn.textContent = icon;
+  const active = isInFullscreen();
+  const iconHtml = active ? FS_EXIT_SVG : FS_ENTER_SVG;
+  const label = active ? 'Exit Fullscreen' : 'Enter Fullscreen';
+  for (const btn of [els.fullscreenBtn, els.lobbyFullscreenBtn]) {
+    if (!btn) continue;
+    btn.innerHTML = iconHtml;
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
 }
 
 async function toggleFullscreen() {

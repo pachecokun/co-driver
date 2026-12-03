@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>CO-DRIVER — 3D Rally Duo</title>
-  <link rel="stylesheet" href="./styles.css?v=1796284919" />
+  <link rel="stylesheet" href="./styles.css?v=1796284998" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Permanent+Marker&display=swap" rel="stylesheet" />
@@ -19,23 +19,23 @@
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
         "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
-        "./src/aiDriver.js": "./src/aiDriver.js?v=1796284919",
-        "./src/ambient.js": "./src/ambient.js?v=1796284919",
-        "./src/audio.js": "./src/audio.js?v=1796284919",
-        "./src/car.js": "./src/car.js?v=1796284919",
-        "./src/driverUI.js": "./src/driverUI.js?v=1796284919",
-        "./src/i18n.js": "./src/i18n.js?v=1796284919",
-        "./src/main.js": "./src/main.js?v=1796284919",
-        "./src/navigatorUI.js": "./src/navigatorUI.js?v=1796284919",
-        "./src/network.js": "./src/network.js?v=1796284919",
-        "./src/pacenotes.js": "./src/pacenotes.js?v=1796284919",
-        "./src/physics.js": "./src/physics.js?v=1796284919",
-        "./src/replay.js": "./src/replay.js?v=1796284919",
-        "./src/rng.js": "./src/rng.js?v=1796284919",
-        "./src/stage.js": "./src/stage.js?v=1796284919",
-        "./src/voiceNotes.js": "./src/voiceNotes.js?v=1796284919",
-        "./src/windshield.js": "./src/windshield.js?v=1796284919",
-        "./src/world.js": "./src/world.js?v=1796284919"
+        "./src/aiDriver.js": "./src/aiDriver.js?v=1796284998",
+        "./src/ambient.js": "./src/ambient.js?v=1796284998",
+        "./src/audio.js": "./src/audio.js?v=1796284998",
+        "./src/car.js": "./src/car.js?v=1796284998",
+        "./src/driverUI.js": "./src/driverUI.js?v=1796284998",
+        "./src/i18n.js": "./src/i18n.js?v=1796284998",
+        "./src/main.js": "./src/main.js?v=1796284998",
+        "./src/navigatorUI.js": "./src/navigatorUI.js?v=1796284998",
+        "./src/network.js": "./src/network.js?v=1796284998",
+        "./src/pacenotes.js": "./src/pacenotes.js?v=1796284998",
+        "./src/physics.js": "./src/physics.js?v=1796284998",
+        "./src/replay.js": "./src/replay.js?v=1796284998",
+        "./src/rng.js": "./src/rng.js?v=1796284998",
+        "./src/stage.js": "./src/stage.js?v=1796284998",
+        "./src/voiceNotes.js": "./src/voiceNotes.js?v=1796284998",
+        "./src/windshield.js": "./src/windshield.js?v=1796284998",
+        "./src/world.js": "./src/world.js?v=1796284998"
       }
     }
   </script>
@@ -60,7 +60,7 @@
         <div class="header-top-row">
           <div class="brand-badge">RALLY DUO · P2P VOICE</div>
           <div class="header-controls">
-            <button type="button" id="lobby-fullscreen-btn" class="pill-btn compact-fs-btn" title="Toggle Fullscreen">⛶</button>
+            <button type="button" id="lobby-fullscreen-btn" class="pill-btn compact-fs-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"><svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
             <div class="lang-knob" id="lobby-lang-knob" role="group" aria-label="Language">
               <button type="button" class="lang-opt active" data-lang="en">EN</button>
               <button type="button" class="lang-opt" data-lang="es">ES</button>
@@ -226,7 +226,7 @@
       <button type="button" id="voicenotes-btn" class="pill-btn hidden" title="Toggle Spoken Pace Notes">🗣️ Notes</button>
       <button type="button" id="sfx-btn" class="pill-btn" title="Toggle Engine Audio">🔊</button>
       <button type="button" id="cam-btn" class="pill-btn" title="Switch Camera (C)">🎥 Cockpit</button>
-      <button type="button" id="fullscreen-btn" class="pill-btn" title="Toggle Fullscreen">⛶</button>
+      <button type="button" id="fullscreen-btn" class="pill-btn fs-icon-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen"><svg class="fs-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </div>
 
@@ -480,6 +480,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=1796284919"></script>
+  <script type="module" src="./src/main.js?v=1796284998"></script>
 </body>
 </html>

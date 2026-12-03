@@ -1962,10 +1962,23 @@ body:not(.is-solo-driver) .solo-key {
   gap: 6px;
 }
 
-.compact-fs-btn {
-  padding: 4px 8px;
-  font-size: 13px;
+.compact-fs-btn,
+.fs-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
+}
+
+.compact-fs-btn {
+  padding: 5px 8px;
+}
+
+.fs-icon {
+  width: 15px;
+  height: 15px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .fs-toast {
