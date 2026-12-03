@@ -1109,12 +1109,17 @@ body:not(.is-solo-driver) .solo-key {
   left: calc(10px + var(--safe-left));
   right: calc(10px + var(--safe-right));
   bottom: calc(10px + var(--safe-bottom));
-  display: grid;
-  grid-template-columns: 1.55fr 0.95fr;
-  align-items: end;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
   gap: 10px;
-  max-width: 1000px;
+  max-width: 1040px;
   margin: 0 auto;
+  pointer-events: none;
+}
+
+.notebook-pad,
+.codriver-deck {
   pointer-events: auto;
 }
 
@@ -1123,6 +1128,9 @@ body:not(.is-solo-driver) .solo-key {
 /* ========================================================= */
 .notebook-pad {
   position: relative;
+  width: fit-content;
+  min-width: 260px;
+  max-width: min(390px, 56vw);
   background:
     repeating-linear-gradient(
       to bottom,
@@ -1570,13 +1578,15 @@ body:not(.is-solo-driver) .solo-key {
     text-align: right;
   }
   .nav-dock {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
   }
   .codriver-deck {
+    width: 100%;
     grid-template-columns: repeat(6, 1fr);
-    padding: 6px;
-    gap: 5px;
+    padding: 5px;
+    gap: 4px;
   }
   .cd-switch {
     min-height: 54px;
@@ -1826,43 +1836,96 @@ body:not(.is-solo-driver) .solo-key {
   pointer-events: none;
 }
 
-/* Mobile Portrait & Landscape: Semi-transparent compact Co-Driver Notebook so you see the road behind it! */
+/* Mobile Portrait & Landscape: Compact fit-content sheer notebook — blur ONLY on active + next instruction! */
 @media (max-width: 920px), (pointer: coarse) {
   .notebook-pad {
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 27px,
-        rgba(59, 130, 246, 0.16) 28px
-      ),
-      linear-gradient(180deg, rgba(250, 243, 223, 0.68) 0%, rgba(243, 232, 200, 0.62) 100%);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    border-color: rgba(188, 174, 140, 0.72);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
-    padding: 10px 9px 6px;
+    width: fit-content;
+    min-width: 205px;
+    max-width: min(268px, 68vw);
+    background: rgba(250, 243, 223, 0.22);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(188, 174, 140, 0.45);
+    box-shadow: none;
+    padding: 7px 7px 5px;
+  }
+
+  .notebook-pad.mode-hardcore {
+    background: rgba(250, 243, 223, 0.46);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
   }
 
   .notebook-rings {
-    top: -8px;
+    top: -6px;
+    left: 12px;
+    right: 12px;
   }
 
   .notebook-rings span {
-    width: 8px;
-    height: 16px;
+    width: 7px;
+    height: 12px;
     border-width: 2px;
-    opacity: 0.78;
+    opacity: 0.55;
+  }
+
+  .notebook-topbar {
+    padding: 2px 4px 4px;
+    margin-bottom: 3px;
+    background: rgba(250, 243, 223, 0.48);
+    border-radius: 5px;
+    border-bottom: 1px solid rgba(185, 28, 28, 0.28);
+  }
+
+  .nb-range {
+    display: none;
   }
 
   .nb-page-sheet {
-    min-height: 128px;
-    padding-left: 8px;
-    gap: 0;
+    min-height: 112px;
+    padding-left: 6px;
+    border-left-color: rgba(220, 38, 38, 0.28);
+    gap: 2px;
   }
 
+  /* Inactive lines: ultra see-through, zero blur! */
   .nb-line {
-    padding: 1px 4px 2px;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    opacity: 0.42;
+    transition: opacity 0.14s ease, background 0.14s ease;
+  }
+
+  .nb-line.is-passed {
+    opacity: 0.24;
+  }
+
+  /* ONLY the instruction being read + the next one get frosted glass blur for crystal legibility! */
+  .nb-line.is-current {
+    opacity: 1;
+    background: rgba(254, 243, 184, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  }
+
+  .nb-line.is-next {
+    opacity: 0.96;
+    background: rgba(250, 243, 223, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.14);
+  }
+
+  .notebook-pad.mode-hardcore .nb-line {
+    opacity: 0.92;
+  }
+
+  .nb-lead {
+    min-width: 26px;
   }
 
   .nb-lead,
@@ -1870,59 +1933,58 @@ body:not(.is-solo-driver) .solo-key {
   .ink-caution,
   .ink-call,
   .ink-mod {
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .nb-subtitle {
-    font-size: 9.5px;
-    margin-left: 34px;
+    font-size: 9px;
+    margin-left: 30px;
     color: #1f2937;
   }
 
   .nb-footer {
     margin-top: 4px;
-    padding-top: 4px;
+    padding: 4px 4px 2px;
+    background: rgba(250, 243, 223, 0.48);
+    border-radius: 5px;
+    border-top: none;
   }
 
   .nb-flip-btn {
-    padding: 4px 9px;
-    font-size: 11px;
+    padding: 4px 8px;
+    font-size: 10.5px;
   }
 
   .codriver-deck {
-    background: rgba(13, 19, 27, 0.66);
+    background: rgba(13, 19, 27, 0.60);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
 
   #nav-minimap {
-    width: 86px;
-    height: 86px;
+    width: 82px;
+    height: 82px;
   }
 }
 
-/* Mobile Landscape (short screen height): Ultra-slim semi-transparent dock keeping 65%+ windshield open! */
+/* Mobile Landscape (short screen height): Compact left pad + compact right deck, wide open windshield! */
 @media (max-height: 520px) and (pointer: coarse) {
   .nav-dock {
-    grid-template-columns: 1.35fr 0.95fr;
-    gap: 6px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 8px;
     bottom: calc(6px + var(--safe-bottom));
   }
 
   .notebook-pad {
-    background:
-      repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent 22px,
-        rgba(59, 130, 246, 0.14) 23px
-      ),
-      linear-gradient(180deg, rgba(250, 243, 223, 0.58) 0%, rgba(243, 232, 200, 0.52) 100%);
-    padding: 7px 8px 5px;
+    min-width: 190px;
+    max-width: min(245px, 44vw);
+    padding: 5px 6px 4px;
   }
 
   .nb-page-sheet {
-    min-height: 98px;
+    min-height: 88px;
   }
 
   .nb-lead,
@@ -1930,15 +1992,22 @@ body:not(.is-solo-driver) .solo-key {
   .ink-caution,
   .ink-call,
   .ink-mod {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .nb-subtitle {
-    font-size: 9px;
+    font-size: 8.5px;
+  }
+
+  .codriver-deck {
+    width: auto;
+    grid-template-columns: repeat(3, minmax(52px, 68px));
+    padding: 5px;
+    gap: 4px;
   }
 
   .cd-switch {
-    min-height: 44px;
+    min-height: 42px;
     padding: 4px 2px;
   }
 

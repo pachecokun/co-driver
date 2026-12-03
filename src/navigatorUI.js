@@ -212,6 +212,7 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
       }
     }
     const activeNote = notes[activeIdx];
+    const nextNote = notes[activeIdx + 1];
     const activePage = Math.floor(activeIdx / NOTES_PER_PAGE);
 
     if (notebookMode === 'newbie') {
@@ -224,8 +225,10 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
         const note = notes[id];
         if (!note) return;
         const isCurrent = activeNote && id === activeNote.id;
+        const isNext = !!(nextNote && id === nextNote.id);
         const isPassed = note.endDist <= state.distAlongStage + 4;
         lineEl.classList.toggle('is-current', isCurrent);
+        lineEl.classList.toggle('is-next', isNext);
         lineEl.classList.toggle('is-passed', isPassed);
 
         const distSpan = lineEl.querySelector('.nb-live-dist');
@@ -240,6 +243,9 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
       });
     } else {
       els.nextBtn.classList.remove('needs-flip');
+      els.pageSheet.querySelectorAll('.nb-line').forEach((lineEl) => {
+        lineEl.classList.remove('is-current', 'is-next', 'is-passed');
+      });
     }
 
     drawMiniMap(mapCtx, els.minimap.width, els.minimap.height, stage, state);
