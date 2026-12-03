@@ -114,7 +114,6 @@ const els = {
   camBtn: document.getElementById('cam-btn'),
   fullscreenBtn: document.getElementById('fullscreen-btn'),
   lobbyFullscreenBtn: document.getElementById('lobby-fullscreen-btn'),
-  lobbyRefreshBtn: document.getElementById('lobby-refresh-btn'),
 
   countdownOverlay: document.getElementById('countdown-overlay'),
   countdownText: document.getElementById('countdown-text'),
@@ -494,11 +493,6 @@ async function forceHardReload() {
   url.searchParams.set('v', String(Date.now()));
   window.location.replace(url.toString());
 }
-
-els.lobbyRefreshBtn?.addEventListener('click', () => {
-  els.lobbyRefreshBtn.textContent = '⏳';
-  forceHardReload();
-});
 
 // Auto-detect newer GitHub Pages deploy via version.json and reload cleanly while in lobby!
 (function checkLatestVersion() {
