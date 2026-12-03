@@ -1028,23 +1028,58 @@ function addCornerChevrons(worldGroup, stage, nearestRoadInfo) {
   const postMat = new THREE.MeshLambertMaterial({ color: 0x333b45 });
   const posts = new THREE.InstancedMesh(postGeo, postMat, signs.length);
 
-  const boardTex = createChevronTexture();
+  // Separate left- and right-pointing chevron InstancedMeshes with positive scale (1,1,1):
+  // negative X scale on an InstancedMesh flips triangle winding, causing FrontSide culling
+  // to hide the front face and reveal the back face (whose UVs mirror the arrow back to right!).
+  const rightSigns = signs.filter((s) => s.turnRight);
+  const leftSigns = signs.filter((s) => !s.turnRight);
+
   const boardGeo = new THREE.BoxGeometry(1.5, 0.95, 0.12);
   boardGeo.translate(0, 1.75, 0);
-  const boardMat = new THREE.MeshLambertMaterial({ map: boardTex });
-  const boards = new THREE.InstancedMesh(boardGeo, boardMat, signs.length);
+  const backMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
 
   const dummy = new THREE.Object3D();
-  signs.forEach((s, idx) => {
+  const applySignPose = (s) => {
     dummy.position.set(s.x, s.y, s.z);
-    dummy.rotation.set(0, -s.heading + (s.turnRight ? -0.25 : 0.25), 0);
-    dummy.scale.set(s.turnRight ? 1 : -1, 1, 1);
+    // Angle slightly inward toward the approaching driver's sightline
+    dummy.rotation.set(0, -s.heading + (s.turnRight ? 0.22 : -0.22), 0);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    posts.setMatrixAt(idx, dummy.matrix);
-    boards.setMatrixAt(idx, dummy.matrix);
-  });
+  };
 
-  worldGroup.add(posts, boards);
+  signs.forEach((s, idx) => {
+    applySignPose(s);
+    posts.setMatrixAt(idx, dummy.matrix);
+  });
+  worldGroup.add(posts);
+
+  if (rightSigns.length) {
+    const rightFrontMat = new THREE.MeshLambertMaterial({ map: createChevronTexture(false) });
+    const rightBoards = new THREE.InstancedMesh(
+      boardGeo,
+      [backMat, backMat, backMat, backMat, rightFrontMat, backMat],
+      rightSigns.length
+    );
+    rightSigns.forEach((s, idx) => {
+      applySignPose(s);
+      rightBoards.setMatrixAt(idx, dummy.matrix);
+    });
+    worldGroup.add(rightBoards);
+  }
+
+  if (leftSigns.length) {
+    const leftFrontMat = new THREE.MeshLambertMaterial({ map: createChevronTexture(true) });
+    const leftBoards = new THREE.InstancedMesh(
+      boardGeo,
+      [backMat, backMat, backMat, backMat, leftFrontMat, backMat],
+      leftSigns.length
+    );
+    leftSigns.forEach((s, idx) => {
+      applySignPose(s);
+      leftBoards.setMatrixAt(idx, dummy.matrix);
+    });
+    worldGroup.add(leftBoards);
+  }
 }
 
 function buildGantry(p, roadWidth, label, accentHex) {
@@ -1173,13 +1208,17 @@ function createNeutralGroundTexture() {
   return tex;
 }
 
-function createChevronTexture() {
+function createChevronTexture(pointLeft = false) {
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 64;
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#facc15';
   ctx.fillRect(0, 0, 128, 64);
+  if (pointLeft) {
+    ctx.translate(128, 0);
+    ctx.scale(-1, 1);
+  }
   ctx.fillStyle = '#111827';
   for (let x = -16; x < 128; x += 42) {
     ctx.beginPath();
