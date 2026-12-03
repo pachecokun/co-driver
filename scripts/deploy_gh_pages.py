@@ -22,14 +22,31 @@ ROOT = Path(__file__).resolve().parent.parent
 msg = sys.argv[1] if len(sys.argv) > 1 else "Deploy updated CO-DRIVER build"
 ver = str(int(time.time()))
 
-# 1. Stamp fresh ?v=<timestamp> in index.html & version.json so mobile browsers always bust cache!
+# 1. Stamp fresh ?v=<timestamp> into index.html (styles.css, main.js, AND every ./src/*.js in importmap!)
+#    so mobile Safari & Chrome NEVER serve stale sub-modules like ./audio.js from HTTP disk cache!
 index_path = ROOT / "index.html"
 html = index_path.read_text(encoding="utf-8")
 html = re.sub(r'(\./styles\.css)(\?v=[^"\']*)?', rf'\1?v={ver}', html)
 html = re.sub(r'(\./src/main\.js)(\?v=[^"\']*)?', rf'\1?v={ver}', html)
+
+imports_map = {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
+}
+for js_file in sorted((ROOT / "src").glob("*.js")):
+    rel_mod = f"./src/{js_file.name}"
+    imports_map[rel_mod] = f"{rel_mod}?v={ver}"
+
+importmap_block = (
+    '  <script type="importmap">\n'
+    + "\n".join("    " + line for line in json.dumps({"imports": imports_map}, indent=2).splitlines())
+    + "\n  </script>"
+)
+html = re.sub(r'\s*<script type="importmap">.*?</script>', "\n" + importmap_block, html, flags=re.S)
 index_path.write_text(html, encoding="utf-8")
 (ROOT / "version.json").write_text(json.dumps({"version": ver}, indent=2) + "\n", encoding="utf-8")
-print(f"Stamped build version v={ver}")
+print(f"Stamped build version v={ver} across CSS + all {len(list((ROOT / 'src').glob('*.js')))} JS modules")
 
 token = subprocess.check_output(["gh", "auth", "token"], text=True).strip()
 headers = {
