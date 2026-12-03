@@ -289,8 +289,9 @@ export function createAiDriver(stage) {
       if (effC > 0.005) {
         localLimit = Math.sqrt(ptLatAccel / effC);
       }
-      if (p.feature === 'bridge') {
-        localLimit = Math.min(localLimit, isWetRain ? 18.5 : 22.0);
+      // Blast straight narrow bridges flat out when lined up; only ease slightly if still off-center right at entry
+      if (p.feature === 'bridge' && dAhead < 22 && proj.absLateral > 2.2) {
+        localLimit = Math.min(localLimit, 26.0);
       }
 
       // Lively minimum hairpin speed (never crawls!)
