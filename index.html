@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>CO-DRIVER — 3D Rally Duo</title>
-  <link rel="stylesheet" href="./styles.css?v=1796284998" />
+  <link rel="stylesheet" href="./styles.css?v=1796285363" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Permanent+Marker&display=swap" rel="stylesheet" />
@@ -19,23 +19,23 @@
         "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
         "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
         "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
-        "./src/aiDriver.js": "./src/aiDriver.js?v=1796284998",
-        "./src/ambient.js": "./src/ambient.js?v=1796284998",
-        "./src/audio.js": "./src/audio.js?v=1796284998",
-        "./src/car.js": "./src/car.js?v=1796284998",
-        "./src/driverUI.js": "./src/driverUI.js?v=1796284998",
-        "./src/i18n.js": "./src/i18n.js?v=1796284998",
-        "./src/main.js": "./src/main.js?v=1796284998",
-        "./src/navigatorUI.js": "./src/navigatorUI.js?v=1796284998",
-        "./src/network.js": "./src/network.js?v=1796284998",
-        "./src/pacenotes.js": "./src/pacenotes.js?v=1796284998",
-        "./src/physics.js": "./src/physics.js?v=1796284998",
-        "./src/replay.js": "./src/replay.js?v=1796284998",
-        "./src/rng.js": "./src/rng.js?v=1796284998",
-        "./src/stage.js": "./src/stage.js?v=1796284998",
-        "./src/voiceNotes.js": "./src/voiceNotes.js?v=1796284998",
-        "./src/windshield.js": "./src/windshield.js?v=1796284998",
-        "./src/world.js": "./src/world.js?v=1796284998"
+        "./src/aiDriver.js": "./src/aiDriver.js?v=1796285363",
+        "./src/ambient.js": "./src/ambient.js?v=1796285363",
+        "./src/audio.js": "./src/audio.js?v=1796285363",
+        "./src/car.js": "./src/car.js?v=1796285363",
+        "./src/driverUI.js": "./src/driverUI.js?v=1796285363",
+        "./src/i18n.js": "./src/i18n.js?v=1796285363",
+        "./src/main.js": "./src/main.js?v=1796285363",
+        "./src/navigatorUI.js": "./src/navigatorUI.js?v=1796285363",
+        "./src/network.js": "./src/network.js?v=1796285363",
+        "./src/pacenotes.js": "./src/pacenotes.js?v=1796285363",
+        "./src/physics.js": "./src/physics.js?v=1796285363",
+        "./src/replay.js": "./src/replay.js?v=1796285363",
+        "./src/rng.js": "./src/rng.js?v=1796285363",
+        "./src/stage.js": "./src/stage.js?v=1796285363",
+        "./src/voiceNotes.js": "./src/voiceNotes.js?v=1796285363",
+        "./src/windshield.js": "./src/windshield.js?v=1796285363",
+        "./src/world.js": "./src/world.js?v=1796285363"
       }
     }
   </script>
@@ -78,25 +78,21 @@
           <button type="button" class="role-btn active" data-role="driver">
             <span class="role-icon">🏎️</span>
             <span id="role-title-driver" class="role-title">Driver</span>
-            <span id="role-desc-driver" class="role-desc">Hands on the wheel. No map, no notes — trust your co-driver.</span>
+            <span id="role-desc-driver" class="role-desc">Behind the wheel — drive with a partner or solo with voice pace notes.</span>
           </button>
           <button type="button" class="role-btn" data-role="navigator">
             <span class="role-icon">📖</span>
             <span id="role-title-navigator" class="role-title">Navigator</span>
-            <span id="role-desc-navigator" class="role-desc">Passenger 3D view, live pace notes, wipers, lights &amp; alerts.</span>
-          </button>
-          <button type="button" class="role-btn" data-role="solo">
-            <span class="role-icon">🧭</span>
-            <span id="role-title-solo" class="role-title">Solo Driver</span>
-            <span id="role-desc-solo" class="role-desc">Practice driving alone with symbols &amp; voice pace notes.</span>
-          </button>
-          <button type="button" class="role-btn" data-role="solo-nav">
-            <span class="role-icon">🤖</span>
-            <span id="role-title-solonav" class="role-title">Solo Navigator</span>
-            <span id="role-desc-solonav" class="role-desc">AI drives the car while you practice reading notes &amp; switches.</span>
+            <span id="role-desc-navigator" class="role-desc">Read live pace notes &amp; run cockpit switches — co-op or with AI driver.</span>
           </button>
         </div>
       </section>
+
+      <!-- Invited Room Pill (only shown when opening a partner's ?room= link) -->
+      <div id="invited-banner" class="invited-banner hidden">
+        <span id="invited-banner-text">Invited to room <strong>----</strong></span>
+        <button type="button" id="clear-invite-btn" class="nb-mini-btn" title="Clear invite">✕</button>
+      </div>
 
       <!-- Stage Configuration (Driver & Solo) -->
       <section id="stage-config-section" class="lobby-section">
@@ -146,49 +142,11 @@
         </div>
       </section>
 
-      <!-- Room Pairing (Driver / Navigator) -->
-      <section id="pairing-section" class="lobby-section">
-        <label id="label-connect" class="section-label">3. Connect With Partner</label>
-
-        <!-- Driver Room Host Panel -->
-        <div id="driver-pairing" class="pairing-box">
-          <div class="room-code-display">
-            <div>
-              <div class="tiny-label">YOUR ROOM CODE</div>
-              <div id="host-room-code" class="room-code-text">----</div>
-            </div>
-            <div class="room-actions">
-              <button type="button" id="copy-link-btn" class="secondary-btn">🔗 Copy Invite Link</button>
-            </div>
-          </div>
-          <p class="hint-text">Share the code or invite link with your Navigator. Voice chat starts automatically when they join.</p>
-        </div>
-
-        <!-- Navigator Room Join Panel -->
-        <div id="navigator-pairing" class="pairing-box hidden">
-          <div class="seed-row">
-            <div class="input-group">
-              <span class="input-prefix">CODE</span>
-              <input id="join-code-input" type="text" maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false" />
-            </div>
-          </div>
-          <p class="hint-text">Enter the 4-letter room code from the Driver's screen (or open their invite link).</p>
-        </div>
-
-        <!-- Voice Toggle -->
-        <div class="voice-opt-row">
-          <label class="toggle-label">
-            <input id="enable-voice-checkbox" type="checkbox" checked />
-            <span>🎙️ Enable Live Voice Chat (WebRTC P2P)</span>
-          </label>
-        </div>
-      </section>
-
       <!-- Status & Action Button -->
       <div id="lobby-status" class="lobby-status hidden"></div>
 
       <div class="lobby-footer">
-        <button type="button" id="start-btn" class="primary-btn">Create Room &amp; Enter Car</button>
+        <button type="button" id="start-btn" class="primary-btn">Enter Car</button>
       </div>
     </div>
   </div>
@@ -235,14 +193,37 @@
     <div id="countdown-text" class="countdown-text">3</div>
   </div>
 
-  <!-- Waiting for Partner / Ready Banner -->
+  <!-- In-Stage Room Code / Join / Start Solo Overlay -->
   <div id="waiting-banner" class="waiting-banner hidden">
     <div class="waiting-content">
-      <span id="waiting-text">Waiting for Navigator to join room <strong>----</strong>…</span>
-      <div class="waiting-actions">
+      <!-- Driver Host Room Code Panel -->
+      <div id="waiting-host-box" class="waiting-code-row">
+        <div class="waiting-code-block">
+          <span id="waiting-code-label" class="tiny-label">ROOM CODE</span>
+          <strong id="waiting-room-code" class="waiting-code-val">----</strong>
+        </div>
         <button type="button" id="waiting-copy-btn" class="secondary-btn small">🔗 Copy Link</button>
-        <button type="button" id="start-anyway-btn" class="primary-btn small">Start Stage Now</button>
       </div>
+
+      <!-- Navigator Join Room Code Panel -->
+      <div id="waiting-join-box" class="waiting-join-row hidden">
+        <div class="input-group compact">
+          <span class="input-prefix">CODE</span>
+          <input id="join-code-input" type="text" maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false" />
+        </div>
+        <button type="button" id="waiting-join-btn" class="secondary-btn small">Join Room</button>
+      </div>
+
+      <div id="waiting-text" class="waiting-status-text">Waiting for Navigator to join…</div>
+
+      <div class="waiting-actions">
+        <button type="button" id="start-anyway-btn" class="primary-btn small">🧭 Start Solo (Voice Notes)</button>
+      </div>
+
+      <label class="toggle-label waiting-voice-toggle">
+        <input id="enable-voice-checkbox" type="checkbox" checked />
+        <span id="waiting-voice-label">🎙️ Live Voice Chat when partner joins</span>
+      </label>
     </div>
   </div>
 
@@ -480,6 +461,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=1796284998"></script>
+  <script type="module" src="./src/main.js?v=1796285363"></script>
 </body>
 </html>

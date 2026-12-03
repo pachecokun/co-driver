@@ -47,7 +47,9 @@ const replay = createReplaySystem();
 // APP STATE
 // =========================================================
 let mode = 'lobby'; // 'lobby' | 'playing' | 'replay'
-let selectedRole = 'driver'; // 'driver' | 'navigator' | 'solo' | 'solo-nav'
+let seatChoice = 'driver'; // Lobby seat choice: 'driver' | 'navigator'
+let selectedRole = 'driver'; // Active in-game role: 'driver' | 'navigator' | 'solo' | 'solo-nav'
+let invitedRoomCode = ''; // Non-empty when opened via ?room=XXXX invite link
 let selectedTheme = 'random'; // 'forest' | 'desert' | 'snow' | 'random'
 let selectedWeather = 'random'; // 'clear' | 'fog' | 'rain' | 'random'
 let selectedTimeOfDay = 'random'; // 'day' | 'sunset' | 'night' | 'random'
@@ -84,16 +86,14 @@ const els = {
   lobbyScreen: document.getElementById('lobby-screen'),
   stageConfigSection: document.getElementById('stage-config-section'),
   notebookModeSection: document.getElementById('notebook-mode-section'),
-  pairingSection: document.getElementById('pairing-section'),
-  driverPairing: document.getElementById('driver-pairing'),
-  navigatorPairing: document.getElementById('navigator-pairing'),
-  hostRoomCode: document.getElementById('host-room-code'),
+  invitedBanner: document.getElementById('invited-banner'),
+  invitedBannerText: document.getElementById('invited-banner-text'),
+  clearInviteBtn: document.getElementById('clear-invite-btn'),
   joinCodeInput: document.getElementById('join-code-input'),
   seedInput: document.getElementById('seed-input'),
   randomSeedBtn: document.getElementById('random-seed-btn'),
   randomAllBtn: document.getElementById('random-all-btn'),
   groupBCheck: document.getElementById('group-b-checkbox'),
-  copyLinkBtn: document.getElementById('copy-link-btn'),
   enableVoiceCheck: document.getElementById('enable-voice-checkbox'),
   lobbyStatus: document.getElementById('lobby-status'),
   startBtn: document.getElementById('start-btn'),
@@ -119,6 +119,10 @@ const els = {
   countdownOverlay: document.getElementById('countdown-overlay'),
   countdownText: document.getElementById('countdown-text'),
   waitingBanner: document.getElementById('waiting-banner'),
+  waitingHostBox: document.getElementById('waiting-host-box'),
+  waitingRoomCode: document.getElementById('waiting-room-code'),
+  waitingJoinBox: document.getElementById('waiting-join-box'),
+  waitingJoinBtn: document.getElementById('waiting-join-btn'),
   waitingText: document.getElementById('waiting-text'),
   waitingCopyBtn: document.getElementById('waiting-copy-btn'),
   startAnywayBtn: document.getElementById('start-anyway-btn'),
@@ -203,18 +207,20 @@ const navigatorUI = createNavigatorUI({
 // =========================================================
 // LOBBY INITIALIZATION & URL INVITE PARAMS
 // =========================================================
-els.hostRoomCode.textContent = hostRoomCode;
+els.waitingRoomCode.textContent = hostRoomCode;
 els.seedInput.value = selectedSeed;
 
 const params = new URLSearchParams(window.location.search);
 if (params.get('room')) {
-  const invitedCode = params.get('room').toUpperCase().slice(0, 8);
-  els.joinCodeInput.value = invitedCode;
-  selectedRole = params.get('role') === 'driver' ? 'driver' : 'navigator';
-  if (selectedRole === 'driver') {
-    hostRoomCode = invitedCode;
-    els.hostRoomCode.textContent = hostRoomCode;
-els.seedInput.value = selectedSeed;
+  const code = params.get('room').toUpperCase().slice(0, 8);
+  seatChoice = params.get('role') === 'driver' ? 'driver' : 'navigator';
+  selectedRole = seatChoice;
+  if (seatChoice === 'driver') {
+    hostRoomCode = code;
+    els.waitingRoomCode.textContent = hostRoomCode;
+  } else {
+    invitedRoomCode = code;
+    els.joinCodeInput.value = code;
   }
 }
 if (params.get('seed')) {
@@ -224,7 +230,7 @@ if (params.get('seed')) {
 
 function refreshLobbyUI() {
   document.querySelectorAll('.role-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.role === selectedRole);
+    btn.classList.toggle('active', btn.dataset.role === seatChoice);
   });
   document.querySelectorAll('.chip-btn[data-theme]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.theme === selectedTheme);
@@ -239,28 +245,41 @@ function refreshLobbyUI() {
     els.groupBCheck.checked = selectedGroupB;
   }
 
-  const isNav = selectedRole === 'navigator';
-  const isNavAny = selectedRole === 'navigator' || selectedRole === 'solo-nav';
-  const isSoloAny = selectedRole === 'solo' || selectedRole === 'solo-nav';
+  const isNav = seatChoice === 'navigator';
+  const hasNavInvite = isNav && !!invitedRoomCode;
 
   document.querySelectorAll('.nb-mode-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.nbmode === selectedNotebookMode);
   });
 
-  els.stageConfigSection.classList.toggle('hidden', isNav);
-  els.notebookModeSection.classList.toggle('hidden', !isNavAny);
-  els.pairingSection.classList.toggle('hidden', isSoloAny);
-  els.driverPairing.classList.toggle('hidden', selectedRole !== 'driver');
-  els.navigatorPairing.classList.toggle('hidden', selectedRole !== 'navigator');
+  els.invitedBanner.classList.toggle('hidden', !hasNavInvite);
+  if (hasNavInvite) {
+    els.invitedBannerText.innerHTML = `${t('invitedToRoom')} <strong>${invitedRoomCode}</strong>`;
+  }
 
-  els.startBtn.textContent =
-    selectedRole === 'solo'
-      ? t('btnSolo')
-      : selectedRole === 'solo-nav'
-        ? t('btnSoloNav')
-        : isNav
-          ? t('btnJoin')
-          : t('btnCreate');
+  els.stageConfigSection.classList.toggle('hidden', hasNavInvite);
+  els.notebookModeSection.classList.toggle('hidden', !isNav);
+
+  els.startBtn.textContent = hasNavInvite
+    ? t('btnJoinInvited')
+    : isNav
+      ? t('btnRideShotgun')
+      : t('btnEnterCar');
+}
+
+function syncWaitingOverlayLanguage() {
+  const setText = (id, key) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = t(key);
+  };
+  setText('waiting-code-label', 'waitingCodeLabel');
+  setText('waiting-copy-btn', 'waitingCopyLink');
+  setText('waiting-join-btn', 'waitingJoinRoom');
+  setText('waiting-voice-label', 'waitingVoiceLabel');
+  if (els.startAnywayBtn) {
+    els.startAnywayBtn.textContent =
+      seatChoice === 'navigator' ? t('btnStartSoloNav') : t('btnStartSoloDriver');
+  }
 }
 
 function applyLanguageUI() {
@@ -280,15 +299,10 @@ function applyLanguageUI() {
   setText('random-all-btn', 'randomAllBtn');
   setText('watch-replay-btn', 'watchReplayBtn');
   setText('label-nbmode', 'nbModeLabel');
-  setText('label-connect', 'connectLabel');
   setText('role-title-driver', 'roleDriver');
   setText('role-desc-driver', 'roleDriverDesc');
   setText('role-title-navigator', 'roleNav');
   setText('role-desc-navigator', 'roleNavDesc');
-  setText('role-title-solo', 'roleSolo');
-  setText('role-desc-solo', 'roleSoloDesc');
-  setText('role-title-solonav', 'roleSoloNav');
-  setText('role-desc-solonav', 'roleSoloNavDesc');
   setText('nb-opt-newbie', 'nbNewbie');
   setText('nb-opt-hardcore', 'nbHardcore');
   setText('cd-wipers-title', 'cdWipers');
@@ -298,6 +312,7 @@ function applyLanguageUI() {
   setText('cd-flatout-title', 'cdFlatout');
   setText('cd-reset-title', 'cdReset');
 
+  syncWaitingOverlayLanguage();
   syncSoloCardsButton();
   refreshLobbyUI();
 }
@@ -312,9 +327,16 @@ onLangChange(applyLanguageUI);
 
 document.querySelectorAll('.role-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    selectedRole = btn.dataset.role;
+    seatChoice = btn.dataset.role === 'navigator' ? 'navigator' : 'driver';
+    selectedRole = seatChoice;
     refreshLobbyUI();
   });
+});
+
+els.clearInviteBtn?.addEventListener('click', () => {
+  invitedRoomCode = '';
+  els.joinCodeInput.value = '';
+  refreshLobbyUI();
 });
 
 function currentStageRequest() {
@@ -403,9 +425,26 @@ async function copyInviteLink(btnEl) {
   }
 }
 
-els.copyLinkBtn.addEventListener('click', () => copyInviteLink(els.copyLinkBtn));
 els.waitingCopyBtn.addEventListener('click', () => copyInviteLink(els.waitingCopyBtn));
 els.shareIngameBtn.addEventListener('click', () => copyInviteLink(els.shareIngameBtn));
+
+els.waitingJoinBtn?.addEventListener('click', () => {
+  audio.ensureStarted();
+  const code = els.joinCodeInput.value.trim().toUpperCase();
+  if (!code || code.length < 2) {
+    els.waitingText.textContent = t('waitingBadCode');
+    els.joinCodeInput.focus();
+    return;
+  }
+  connectAsNavigator(code);
+});
+
+els.joinCodeInput?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    els.waitingJoinBtn?.click();
+  }
+});
 
 els.startBtn.addEventListener('click', () => {
   audio.ensureStarted();
@@ -417,8 +456,9 @@ els.leaveBtn.addEventListener('click', () => returnToLobby());
 els.finishLobbyBtn.addEventListener('click', () => returnToLobby());
 
 els.startAnywayBtn.addEventListener('click', () => {
-  els.waitingBanner.classList.add('hidden');
-  startCountdown();
+  audio.ensureStarted();
+  voiceNotes.unlock();
+  startSoloFromWaiting();
 });
 
 els.camBtn.addEventListener('click', () => cycleDriverCamera());
@@ -701,85 +741,19 @@ function loadStageWorld(config) {
   car.updateVisuals(0.016, physics.state);
 }
 
-function enterGame() {
-  els.lobbyStatus.classList.add('hidden');
-
-  if (selectedRole === 'navigator') {
-    const code = els.joinCodeInput.value.trim().toUpperCase();
-    if (!code || code.length < 2) {
-      showLobbyStatus('Please enter the Room Code from the Driver screen.', true);
-      return;
-    }
-    hostRoomCode = code;
-  } else {
-    selectedSeed = els.seedInput.value.trim().toUpperCase() || randomSeedString(selectedTheme === 'random' ? 'rally' : selectedTheme);
-    loadStageWorld(currentStageRequest());
+function startNetworkSession(role, roomCode) {
+  if (net) {
+    net.destroy();
+    net = null;
   }
-
-  mode = 'playing';
-  els.lobbyScreen.classList.add('hidden');
-  els.finishScreen.classList.add('hidden');
-  els.topBar.classList.remove('hidden');
-
-  if (selectedRole === 'solo' || selectedRole === 'solo-nav') {
-    const isSoloNav = selectedRole === 'solo-nav';
-    cameraMode = isSoloNav ? 'passenger' : 'cockpit';
-    updateCamBtnLabel();
-    els.camBtn.classList.toggle('hidden', isSoloNav);
-    els.solocardsBtn.classList.toggle('hidden', isSoloNav);
-    els.voicenotesBtn.classList.toggle('hidden', isSoloNav || !voiceNotes.supported);
-    syncSoloCardsButton();
-    els.roomPill.classList.toggle('hidden', !isSoloNav);
-    if (isSoloNav) {
-      els.connLabel.textContent = 'AI DRIVER';
-      els.connDot.className = 'dot connected';
-    }
-    els.shareIngameBtn.classList.add('hidden');
-    els.voiceBtn.classList.add('hidden');
-    els.waitingBanner.classList.add('hidden');
-    if (isSoloNav) {
-      driverUI.hide();
-      navigatorUI.show(selectedNotebookMode);
-    } else {
-      driverUI.show(true);
-      navigatorUI.hide();
-      voiceNotes.reset();
-    }
-    startCountdown();
-    return;
-  }
-
-  // Multiplayer (Driver or Navigator)
-  els.solocardsBtn.classList.add('hidden');
-  els.voicenotesBtn.classList.add('hidden');
   els.roomPill.classList.remove('hidden');
-  els.voiceBtn.classList.remove('hidden');
-  els.shareIngameBtn.classList.toggle('hidden', selectedRole !== 'driver');
+  els.voiceBtn.classList.toggle('hidden', !els.enableVoiceCheck?.checked);
+  els.shareIngameBtn.classList.toggle('hidden', role !== 'driver');
 
-  if (selectedRole === 'driver') {
-    cameraMode = 'cockpit';
-    updateCamBtnLabel();
-    els.camBtn.classList.remove('hidden');
-    driverUI.show(false);
-    navigatorUI.hide();
-    els.waitingText.innerHTML = `Waiting for Navigator in room <strong>${hostRoomCode}</strong>…`;
-    els.waitingBanner.classList.remove('hidden');
-  } else {
-    cameraMode = 'passenger';
-    els.camBtn.classList.add('hidden');
-    driverUI.hide();
-    navigatorUI.show(selectedNotebookMode);
-    els.waitingText.innerHTML = `Connecting to Driver room <strong>${hostRoomCode}</strong>…`;
-    els.waitingBanner.classList.remove('hidden');
-    els.waitingCopyBtn.classList.add('hidden');
-    els.startAnywayBtn.classList.add('hidden');
-  }
-
-  // Launch P2P WebRTC + Local Bridge session
   net = createNetworkSession({
-    role: selectedRole,
-    roomCode: hostRoomCode,
-    enableVoice: els.enableVoiceCheck.checked,
+    role,
+    roomCode,
+    enableVoice: () => !!els.enableVoiceCheck?.checked,
     remoteAudioEl: els.remoteVoiceAudio,
     onStatus: (stateName, label) => {
       els.connLabel.textContent = label;
@@ -799,17 +773,17 @@ function enterGame() {
         });
         if (!physics.state.running && !physics.state.finished) {
           setTimeout(() => {
-            if (mode === 'playing' && !physics.state.running) startCountdown();
+            if (mode === 'playing' && selectedRole === 'driver' && !physics.state.running) startCountdown();
           }, 450);
         }
-      } else {
-        els.waitingText.textContent = 'Connected! Syncing rally stage…';
+      } else if (selectedRole === 'navigator') {
+        els.waitingText.textContent = t('waitingConnected');
       }
     },
     onDisconnected: () => {
-      if (mode === 'playing') {
+      if (mode === 'playing' && (selectedRole === 'driver' || selectedRole === 'navigator')) {
         els.waitingBanner.classList.remove('hidden');
-        els.waitingText.innerHTML = `Partner disconnected from room <strong>${hostRoomCode}</strong>…`;
+        els.waitingText.innerHTML = `${t('waitingDisconnected')} <strong>${roomCode}</strong>…`;
       }
     },
     onVoiceState: ({ enabled, active, muted, error }) => {
@@ -825,6 +799,100 @@ function enterGame() {
     },
     onMessage: (msg) => handleNetworkMessage(msg),
   });
+}
+
+function connectAsNavigator(code) {
+  hostRoomCode = code.toUpperCase();
+  selectedRole = 'navigator';
+  els.waitingText.innerHTML = `${t('waitingConnecting')} <strong>${hostRoomCode}</strong>…`;
+  startNetworkSession('navigator', hostRoomCode);
+}
+
+function startSoloFromWaiting() {
+  if (net) {
+    net.destroy();
+    net = null;
+  }
+  els.waitingBanner.classList.add('hidden');
+  els.shareIngameBtn.classList.add('hidden');
+  els.voiceBtn.classList.add('hidden');
+
+  if (seatChoice === 'navigator') {
+    selectedRole = 'solo-nav';
+    cameraMode = 'passenger';
+    els.camBtn.classList.add('hidden');
+    els.solocardsBtn.classList.add('hidden');
+    els.voicenotesBtn.classList.add('hidden');
+    els.roomPill.classList.remove('hidden');
+    els.connLabel.textContent = 'AI DRIVER';
+    els.connDot.className = 'dot connected';
+    driverUI.hide();
+    navigatorUI.show(selectedNotebookMode);
+  } else {
+    selectedRole = 'solo';
+    cameraMode = 'cockpit';
+    updateCamBtnLabel();
+    els.camBtn.classList.remove('hidden');
+    els.roomPill.classList.add('hidden');
+    els.solocardsBtn.classList.remove('hidden');
+    els.voicenotesBtn.classList.toggle('hidden', !voiceNotes.supported);
+    syncSoloCardsButton();
+    driverUI.show(true);
+    driverUI.setShowCards(soloCardsEnabled);
+    navigatorUI.hide();
+    voiceNotes.reset();
+  }
+  startCountdown();
+}
+
+function enterGame() {
+  els.lobbyStatus.classList.add('hidden');
+  selectedRole = seatChoice;
+  selectedSeed = els.seedInput.value.trim().toUpperCase() || randomSeedString(selectedTheme === 'random' ? 'rally' : selectedTheme);
+  loadStageWorld(currentStageRequest());
+
+  mode = 'playing';
+  els.lobbyScreen.classList.add('hidden');
+  els.finishScreen.classList.add('hidden');
+  els.topBar.classList.remove('hidden');
+  els.solocardsBtn.classList.add('hidden');
+  els.voicenotesBtn.classList.add('hidden');
+  syncWaitingOverlayLanguage();
+
+  if (seatChoice === 'driver') {
+    cameraMode = 'cockpit';
+    updateCamBtnLabel();
+    els.camBtn.classList.remove('hidden');
+    driverUI.show(false);
+    navigatorUI.hide();
+
+    els.waitingRoomCode.textContent = hostRoomCode;
+    els.waitingHostBox.classList.remove('hidden');
+    els.waitingJoinBox.classList.add('hidden');
+    els.waitingText.textContent = t('waitingForNav');
+    els.waitingBanner.classList.remove('hidden');
+
+    startNetworkSession('driver', hostRoomCode);
+  } else {
+    cameraMode = 'passenger';
+    els.camBtn.classList.add('hidden');
+    els.shareIngameBtn.classList.add('hidden');
+    driverUI.hide();
+    navigatorUI.show(selectedNotebookMode);
+
+    els.waitingHostBox.classList.add('hidden');
+    els.waitingJoinBox.classList.remove('hidden');
+    els.waitingBanner.classList.remove('hidden');
+
+    if (invitedRoomCode) {
+      els.joinCodeInput.value = invitedRoomCode;
+      connectAsNavigator(invitedRoomCode);
+    } else {
+      els.roomPill.classList.add('hidden');
+      els.voiceBtn.classList.add('hidden');
+      els.waitingText.textContent = t('waitingNavPrompt');
+    }
+  }
 }
 
 function handleNetworkMessage(msg) {
@@ -991,14 +1059,13 @@ function returnToLobby() {
     net = null;
   }
   mode = 'lobby';
+  selectedRole = seatChoice;
   els.lobbyScreen.classList.remove('hidden');
   els.topBar.classList.add('hidden');
   els.waitingBanner.classList.add('hidden');
   els.countdownOverlay.classList.add('hidden');
   els.finishScreen.classList.add('hidden');
   els.replayHud.classList.add('hidden');
-  els.waitingCopyBtn.classList.remove('hidden');
-  els.startAnywayBtn.classList.remove('hidden');
   driverUI.hide();
   navigatorUI.hide();
   windshield.clear();

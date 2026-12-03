@@ -557,33 +557,119 @@ input {
   to { transform: scale(1); opacity: 1; }
 }
 
+.invited-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: rgba(255, 91, 46, 0.14);
+  border: 1px solid rgba(255, 91, 46, 0.45);
+  font-size: 13px;
+  color: #fff;
+}
+
+.invited-banner strong {
+  letter-spacing: 0.12em;
+  color: #fde047;
+}
+
 .waiting-banner {
   position: fixed;
-  top: calc(58px + var(--safe-top));
+  top: calc(56px + var(--safe-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
   width: calc(100% - 24px);
-  max-width: 480px;
-  background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: 14px;
-  padding: 10px 14px;
-  backdrop-filter: blur(8px);
+  max-width: 390px;
+  background: rgba(13, 19, 27, 0.90);
+  border: 1px solid rgba(255, 91, 46, 0.72);
+  border-radius: 16px;
+  padding: 12px 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
 }
 
 .waiting-content {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 13px;
+  gap: 9px;
+  font-size: 12.5px;
   text-align: center;
+}
+
+.waiting-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.waiting-code-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.waiting-code-val {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting-join-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.input-group.compact {
+  flex: 1;
+}
+
+.input-group.compact input {
+  padding: 7px 8px;
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.waiting-status-text {
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.waiting-status-text strong {
+  color: #fff;
+  letter-spacing: 0.08em;
 }
 
 .waiting-actions {
   display: flex;
   justify-content: center;
   gap: 8px;
+}
+
+.waiting-actions .primary-btn {
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+
+.waiting-voice-toggle {
+  justify-content: center;
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
 .codriver-alert {
@@ -1735,34 +1821,15 @@ body:not(.is-solo-driver) .solo-key {
   .codriver-deck {
     width: 100%;
     grid-template-columns: repeat(6, 1fr);
-    padding: 5px;
-    gap: 4px;
+    padding: 4px;
+    gap: 3px;
   }
   .cd-switch {
-    min-height: 54px;
-    padding: 6px 2px;
+    min-height: 44px;
+    padding: 4px 2px;
   }
-  .cd-title { font-size: 10px; }
+  .cd-title { font-size: 9.5px; }
   .cd-state { display: none; }
-  .steer-btn {
-    width: 64px;
-    height: 68px;
-  }
-  .gas-btn {
-    width: 66px;
-    height: 102px;
-  }
-  .brake-btn, .drift-btn {
-    width: 60px;
-  }
-  .speedo-cluster {
-    bottom: calc(104px + var(--safe-bottom));
-    padding: 6px 12px;
-    min-width: 112px;
-  }
-  .speed-num {
-    font-size: 24px;
-  }
 }
 
 /* ========================================================= */
@@ -2120,14 +2187,203 @@ body:not(.is-solo-driver) .solo-key {
   }
 
   .codriver-deck {
-    background: rgba(13, 19, 27, 0.60);
+    background: rgba(13, 19, 27, 0.56);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
   }
 
+  .nav-minimap-wrap {
+    top: calc(46px + var(--safe-top));
+    right: calc(8px + var(--safe-right));
+    padding: 4px;
+    border-radius: 10px;
+    background: rgba(13, 19, 27, 0.62);
+  }
+
   #nav-minimap {
-    width: 82px;
-    height: 82px;
+    width: 78px;
+    height: 78px;
+  }
+
+  .minimap-speed {
+    font-size: 10px;
+  }
+
+  .minimap-speed span {
+    font-size: 11.5px;
+  }
+
+  /* Compact low-profile Mobile Driver Dashboard & Touch Controls */
+  .speedo-cluster {
+    bottom: calc(8px + var(--safe-bottom));
+    padding: 4px 8px;
+    min-width: 88px;
+    gap: 2px;
+    border-radius: 11px;
+    background: rgba(13, 19, 27, 0.56);
+    backdrop-filter: blur(5px);
+  }
+
+  .cockpit-indicators {
+    gap: 3px;
+  }
+
+  .ind-chip {
+    font-size: 7.5px;
+    padding: 1px 4px;
+    letter-spacing: 0.04em;
+  }
+
+  .dash-main {
+    gap: 6px;
+    margin: 1px 0;
+  }
+
+  .gear-box {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border-width: 1.5px;
+    box-shadow: none;
+  }
+
+  .gear-label {
+    display: none;
+  }
+
+  .gear-big {
+    font-size: 19px;
+  }
+
+  .speed-col {
+    min-width: 36px;
+  }
+
+  .speed-num {
+    font-size: 18px;
+  }
+
+  .speed-unit {
+    font-size: 7px;
+    margin-top: 0;
+  }
+
+  .rpm-bar {
+    height: 3px;
+  }
+
+  .touch-zone {
+    bottom: calc(8px + var(--safe-bottom));
+    gap: 6px;
+  }
+
+  .touch-left {
+    left: calc(8px + var(--safe-left));
+  }
+
+  .touch-right {
+    right: calc(8px + var(--safe-right));
+  }
+
+  .touch-btn {
+    border-radius: 13px;
+    border-width: 1.5px;
+    background: rgba(16, 22, 31, 0.48);
+  }
+
+  .steer-btn {
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+  }
+
+  .pedal-stack {
+    gap: 5px;
+  }
+
+  .drift-btn {
+    width: 52px;
+    height: 32px;
+    font-size: 9.5px;
+  }
+
+  .brake-btn {
+    width: 52px;
+    height: 46px;
+    font-size: 10px;
+  }
+
+  .gas-btn {
+    width: 56px;
+    height: 83px;
+    font-size: 12px;
+  }
+
+  .driver-reset-btn {
+    right: calc(8px + var(--safe-right));
+    bottom: calc(98px + var(--safe-bottom));
+    min-width: 34px;
+    height: 34px;
+    font-size: 14px;
+    background: rgba(16, 22, 31, 0.56);
+  }
+
+  .solo-symbol-strip {
+    top: calc(46px + var(--safe-top));
+    gap: 5px;
+  }
+
+  .solo-symbol-card {
+    border-radius: 11px;
+    padding: 3px 7px 3px 3px;
+    gap: 5px;
+    border-width: 1.5px;
+  }
+
+  .symbol-plaque {
+    min-width: 50px;
+    height: 38px;
+    padding: 0 6px;
+    border-radius: 8px;
+  }
+
+  .solo-symbol-card.secondary .symbol-plaque {
+    min-width: 40px;
+    height: 32px;
+  }
+
+  .symbol-num {
+    font-size: 18px;
+  }
+
+  .solo-symbol-card.secondary .symbol-num {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 420px) and (pointer: coarse) {
+  .steer-btn {
+    width: 50px;
+    height: 52px;
+    font-size: 18px;
+  }
+  .drift-btn {
+    width: 46px;
+    height: 30px;
+    font-size: 9px;
+  }
+  .brake-btn {
+    width: 46px;
+    height: 44px;
+    font-size: 9.5px;
+  }
+  .gas-btn {
+    width: 50px;
+    height: 79px;
+    font-size: 11px;
+  }
+  .driver-reset-btn {
+    bottom: calc(94px + var(--safe-bottom));
   }
 }
 
@@ -2208,8 +2464,26 @@ body:not(.is-solo-driver) .solo-key {
     margin-bottom: 4px;
   }
   .role-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 5px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .waiting-banner {
+    top: calc(44px + var(--safe-top));
+    padding: 8px 10px;
+    max-width: 360px;
+  }
+  .waiting-content {
+    gap: 6px;
+  }
+  .waiting-code-row {
+    padding: 5px 10px;
+  }
+  .waiting-code-val {
+    font-size: 20px;
+  }
+  .waiting-actions .primary-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
   }
   .role-btn {
     flex-direction: row;

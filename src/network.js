@@ -41,9 +41,11 @@ export function createNetworkSession({
   let voiceActive = false;
   let voiceError = null;
 
+  const isVoiceEnabled = () => (typeof enableVoice === 'function' ? !!enableVoice() : !!enableVoice);
+
   function emitVoice() {
     onVoiceState?.({
-      enabled: enableVoice,
+      enabled: isVoiceEnabled(),
       active: voiceActive,
       muted: micMuted,
       error: voiceError,
@@ -51,7 +53,7 @@ export function createNetworkSession({
   }
 
   async function initMic() {
-    if (!enableVoice) return null;
+    if (!isVoiceEnabled()) return null;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       voiceError = 'HTTPS required for mic';
       emitVoice();
@@ -151,7 +153,11 @@ export function createNetworkSession({
   async function start() {
     onStatus?.('connecting', `JOIN · ${code}`);
     setupBroadcastChannel();
-    await initMic();
+    // Only request mic upfront on Navigator (who initiates the call);
+    // Driver requests mic lazily when a Navigator actually calls so solo drivers never get a mic prompt!
+    if (role !== 'driver') {
+      await initMic();
+    }
 
     if (destroyed) return;
 
@@ -207,9 +213,13 @@ export function createNetworkSession({
       setupDataConn(conn);
     });
 
-    peer.on('call', (call) => {
+    peer.on('call', async (call) => {
       if (destroyed) return;
       mediaCall = call;
+      if (isVoiceEnabled() && !localStream) {
+        await initMic();
+      }
+      if (destroyed) return;
       call.answer(localStream || undefined);
       call.on('stream', attachRemoteStream);
       call.on('close', () => {
