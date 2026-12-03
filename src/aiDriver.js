@@ -33,11 +33,16 @@ export function createAiDriver(stage) {
 
     const speed = Math.max(0, state.speed);
     const proj = stage.projectToRoad(state.x, state.z, state.roadIndex);
+    const curSurfGrip = proj.surface?.grip ?? stage.theme.grip;
+    const weatherGrip = stage.weather?.gripMul ?? 1.0;
+    const isWetRain = (stage.weather?.rain || 0) >= 0.5;
+    const baseMu = (0.44 + 0.74 * curSurfGrip) * weatherGrip;
 
     // ---------------------------------------------------------
-    // 1. RAZOR-SHARP PURE PURSUIT STEERING CONTROLLER
+    // 1. RAZOR-SHARP PURE PURSUIT STEERING CONTROLLER (Wet/Ice Adapted!)
     // ---------------------------------------------------------
-    const lookahead = Math.max(5.8, Math.min(18.0, 5.4 + speed * 0.28));
+    const slickFactor = Math.max(0, Math.min(1, (0.95 - baseMu) / 0.45)); // 0 on dry, ~1 on wet mud/ice
+    const lookahead = Math.max(6.2, Math.min(20.0, 5.8 + speed * (0.28 + slickFactor * 0.08)));
     const targetPt = stage.sampleAtDist(state.distAlongStage + lookahead);
 
     const dx = targetPt.x - state.x;
@@ -45,54 +50,62 @@ export function createAiDriver(stage) {
     const distToTarget = Math.max(2.8, Math.hypot(dx, dz));
     const targetBearing = Math.atan2(dx, -dz);
 
-    const travelHeading = wrapAngle(state.heading + state.slipAngle * 0.75);
+    const travelHeading = wrapAngle(state.heading + state.slipAngle * (0.75 + slickFactor * 0.12));
     const alpha = wrapAngle(targetBearing - travelHeading);
     const deltaPP = Math.atan2(2 * (WHEELBASE * 2.25) * Math.sin(alpha), distToTarget);
 
     const roadCurv = stage.points[proj.index]?.curvature || 0;
-    const desiredWheelAngle = deltaPP - (state.yawRate - roadCurv * speed) * 0.14;
+    const desiredWheelAngle = deltaPP - (state.yawRate - roadCurv * speed) * (0.14 + slickFactor * 0.06);
 
     const maxSteer = 0.72 / (1 + speed * 0.042);
     const steerValue = Math.max(-1, Math.min(1, desiredWheelAngle / Math.max(0.16, maxSteer)));
 
     // ---------------------------------------------------------
-    // 2. PHYSICS BRAKING-DISTANCE SPEED PLANNER (0m .. 145m ahead)
+    // 2. PHYSICS BRAKING-DISTANCE SPEED PLANNER (0m .. 160m ahead)
     // ---------------------------------------------------------
-    const curSurfGrip = proj.surface?.grip ?? stage.theme.grip;
-    const weatherGrip = stage.weather?.gripMul ?? 1.0;
-    const baseMu = (0.44 + 0.74 * curSurfGrip) * weatherGrip;
-    const maxLatAccel = 5.6 * baseMu;
-    const comfortableBrakeDecel = 9.8 * Math.min(1.2, baseMu * 0.92);
+    // Extra safety margin when raining (puddles!) or on mud/snow/ice
+    const wetMargin = isWetRain ? 0.84 : 1.0;
+    const comfortableBrakeDecel = 8.4 * Math.min(1.15, baseMu * 0.90) * (isWetRain ? 0.85 : 1.0);
 
-    let targetSpeed = 37.5 * (0.90 + 0.10 * curSurfGrip) * (0.88 + 0.12 * weatherGrip);
+    let targetSpeed = 37.5 * (0.90 + 0.10 * curSurfGrip) * (0.86 + 0.14 * weatherGrip);
 
     const pts = stage.points;
-    const scanEnd = Math.min(pts.length - 1, state.roadIndex + 92); // ~147m ahead
+    const scanEnd = Math.min(pts.length - 1, state.roadIndex + 102); // ~163m ahead
     for (let i = state.roadIndex + 1; i <= scanEnd; i++) {
       const p = pts[i];
       const dAhead = Math.max(0, p.dist - state.distAlongStage);
       const absC = Math.abs(p.curvature);
       const ptMu = (0.44 + 0.74 * (p.surface?.grip ?? curSurfGrip)) * weatherGrip;
-      const ptLatAccel = 5.6 * ptMu;
+      const latCoeff = ptMu < 0.82 ? 4.35 : 5.45;
+      const ptLatAccel = latCoeff * ptMu * wetMargin;
+      const localBrakeDecel = Math.min(comfortableBrakeDecel, 8.2 * ptMu * wetMargin);
 
       let localLimit = targetSpeed;
       if (absC > 0.005) {
         localLimit = Math.sqrt(ptLatAccel / absC);
       }
       if (p.feature === 'bridge') {
-        localLimit = Math.min(localLimit, 21.0);
+        localLimit = Math.min(localLimit, isWetRain ? 18.0 : 21.0);
       }
-      localLimit = Math.max(6.8, localLimit); // ~24 km/h around razor-tight 8m hairpins!
+      localLimit = Math.max(5.8, localLimit);
 
-      const vSafeNow = Math.sqrt(localLimit * localLimit + 2 * comfortableBrakeDecel * dAhead);
+      const vSafeNow = Math.sqrt(localLimit * localLimit + 2 * Math.max(2.6, localBrakeDecel) * dAhead);
       if (vSafeNow < targetSpeed) {
         targetSpeed = vSafeNow;
       }
     }
 
-    // Gentle recovery slow if pushed off-road
-    if (proj.absLateral > (proj.halfWidth || 4.8) * 0.85) {
+    // Active wet-cornering save: lift & gently brake if drifting wide or aquaplaning near road edge!
+    const roadHalf = proj.halfWidth || 4.8;
+    const wideRatio = proj.absLateral / Math.max(2.5, roadHalf);
+    if (wideRatio > 0.65) {
+      targetSpeed = Math.min(targetSpeed, wideRatio > 0.92 ? 12.0 : 17.5);
+    }
+    if (state.inSplash && Math.abs(roadCurv) > 0.015) {
       targetSpeed = Math.min(targetSpeed, 17.0);
+    }
+    if (Math.abs(state.slipAngle) > 0.20) {
+      targetSpeed = Math.min(targetSpeed, Math.max(10.0, speed * 0.86));
     }
 
     // React to Navigator Co-Driver Deck buttons!
