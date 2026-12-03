@@ -1792,3 +1792,157 @@ body:not(.is-solo-driver) .solo-key {
   background: rgba(239, 68, 68, 0.24);
   border-color: rgba(239, 68, 68, 0.45);
 }
+
+/* ========================================================= */
+/* MOBILE FULLSCREEN BUTTON & SEMI-TRANSPARENT NOTEBOOK      */
+/* ========================================================= */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compact-fs-btn {
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.fs-toast {
+  position: fixed;
+  bottom: calc(20px + var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  background: rgba(11, 16, 25, 0.92);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+/* Mobile Portrait & Landscape: Semi-transparent compact Co-Driver Notebook so you see the road behind it! */
+@media (max-width: 920px), (pointer: coarse) {
+  .notebook-pad {
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 27px,
+        rgba(59, 130, 246, 0.16) 28px
+      ),
+      linear-gradient(180deg, rgba(250, 243, 223, 0.68) 0%, rgba(243, 232, 200, 0.62) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border-color: rgba(188, 174, 140, 0.72);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+    padding: 10px 9px 6px;
+  }
+
+  .notebook-rings {
+    top: -8px;
+  }
+
+  .notebook-rings span {
+    width: 8px;
+    height: 16px;
+    border-width: 2px;
+    opacity: 0.78;
+  }
+
+  .nb-page-sheet {
+    min-height: 128px;
+    padding-left: 8px;
+    gap: 0;
+  }
+
+  .nb-line {
+    padding: 1px 4px 2px;
+  }
+
+  .nb-lead,
+  .nb-lead.is-into,
+  .ink-caution,
+  .ink-call,
+  .ink-mod {
+    font-size: 18px;
+  }
+
+  .nb-subtitle {
+    font-size: 9.5px;
+    margin-left: 34px;
+    color: #1f2937;
+  }
+
+  .nb-footer {
+    margin-top: 4px;
+    padding-top: 4px;
+  }
+
+  .nb-flip-btn {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .codriver-deck {
+    background: rgba(13, 19, 27, 0.66);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+
+  #nav-minimap {
+    width: 86px;
+    height: 86px;
+  }
+}
+
+/* Mobile Landscape (short screen height): Ultra-slim semi-transparent dock keeping 65%+ windshield open! */
+@media (max-height: 520px) and (pointer: coarse) {
+  .nav-dock {
+    grid-template-columns: 1.35fr 0.95fr;
+    gap: 6px;
+    bottom: calc(6px + var(--safe-bottom));
+  }
+
+  .notebook-pad {
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 22px,
+        rgba(59, 130, 246, 0.14) 23px
+      ),
+      linear-gradient(180deg, rgba(250, 243, 223, 0.58) 0%, rgba(243, 232, 200, 0.52) 100%);
+    padding: 7px 8px 5px;
+  }
+
+  .nb-page-sheet {
+    min-height: 98px;
+  }
+
+  .nb-lead,
+  .nb-lead.is-into,
+  .ink-caution,
+  .ink-call,
+  .ink-mod {
+    font-size: 16px;
+  }
+
+  .nb-subtitle {
+    font-size: 9px;
+  }
+
+  .cd-switch {
+    min-height: 44px;
+    padding: 4px 2px;
+  }
+
+  .cd-state {
+    display: none;
+  }
+}

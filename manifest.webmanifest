@@ -1,0 +1,10 @@
+{
+  "name": "CO-DRIVER — 3D Rally Duo",
+  "short_name": "CO-DRIVER",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0f141b",
+  "theme_color": "#0f141b"
+}

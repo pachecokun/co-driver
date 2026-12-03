@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f141b" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>CO-DRIVER — 3D Rally Duo</title>
   <link rel="stylesheet" href="./styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,9 +42,12 @@
       <header class="lobby-header">
         <div class="header-top-row">
           <div class="brand-badge">RALLY DUO · P2P VOICE</div>
-          <div class="lang-knob" id="lobby-lang-knob" role="group" aria-label="Language">
-            <button type="button" class="lang-opt active" data-lang="en">EN</button>
-            <button type="button" class="lang-opt" data-lang="es">ES</button>
+          <div class="header-controls">
+            <button type="button" id="lobby-fullscreen-btn" class="pill-btn compact-fs-btn" title="Toggle Fullscreen">⛶</button>
+            <div class="lang-knob" id="lobby-lang-knob" role="group" aria-label="Language">
+              <button type="button" class="lang-opt active" data-lang="en">EN</button>
+              <button type="button" class="lang-opt" data-lang="es">ES</button>
+            </div>
           </div>
         </div>
         <h1>CO-DRIVER</h1>
@@ -203,6 +208,7 @@
       <button type="button" id="voicenotes-btn" class="pill-btn hidden" title="Toggle Spoken Pace Notes">🗣️ Notes</button>
       <button type="button" id="sfx-btn" class="pill-btn" title="Toggle Engine Audio">🔊</button>
       <button type="button" id="cam-btn" class="pill-btn" title="Switch Camera (C)">🎥 Cockpit</button>
+      <button type="button" id="fullscreen-btn" class="pill-btn" title="Toggle Fullscreen">⛶</button>
     </div>
   </div>
 

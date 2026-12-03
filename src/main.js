@@ -112,6 +112,8 @@ const els = {
   voicenotesBtn: document.getElementById('voicenotes-btn'),
   sfxBtn: document.getElementById('sfx-btn'),
   camBtn: document.getElementById('cam-btn'),
+  fullscreenBtn: document.getElementById('fullscreen-btn'),
+  lobbyFullscreenBtn: document.getElementById('lobby-fullscreen-btn'),
 
   countdownOverlay: document.getElementById('countdown-overlay'),
   countdownText: document.getElementById('countdown-text'),
@@ -418,6 +420,66 @@ els.startAnywayBtn.addEventListener('click', () => {
 });
 
 els.camBtn.addEventListener('click', () => cycleDriverCamera());
+
+// Fullscreen toggle (hides browser nav/address bar on Android & Desktop; helpful hint on iOS Safari!)
+let fsToastEl = null;
+let fsToastTimer = null;
+function showFsToast(msg) {
+  if (!fsToastEl) {
+    fsToastEl = document.createElement('div');
+    fsToastEl.className = 'fs-toast';
+    document.body.appendChild(fsToastEl);
+  }
+  fsToastEl.textContent = msg;
+  fsToastEl.classList.remove('hidden');
+  if (fsToastTimer) clearTimeout(fsToastTimer);
+  fsToastTimer = setTimeout(() => fsToastEl.classList.add('hidden'), 3600);
+}
+
+function isInFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenButtons() {
+  const icon = isInFullscreen() ? '🗗' : '⛶';
+  if (els.fullscreenBtn) els.fullscreenBtn.textContent = icon;
+  if (els.lobbyFullscreenBtn) els.lobbyFullscreenBtn.textContent = icon;
+}
+
+async function toggleFullscreen() {
+  const docEl = document.documentElement;
+  try {
+    if (isInFullscreen()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) await exit.call(document);
+    } else {
+      const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (req) {
+        await req.call(docEl, { navigationUI: 'hide' }).catch(() => req.call(docEl));
+      } else {
+        window.scrollTo(0, 1);
+        showFsToast(
+          getLang() === 'es'
+            ? 'En iPhone: Compartir → Agregar a pantalla de inicio para pantalla completa'
+            : 'On iPhone: tap Share → Add to Home Screen for true fullscreen'
+        );
+      }
+    }
+  } catch {
+    window.scrollTo(0, 1);
+    showFsToast(
+      getLang() === 'es'
+        ? 'Usa Compartir → Agregar a pantalla de inicio para ocultar la barra'
+        : 'Tip: Add to Home Screen to hide the browser bar'
+    );
+  }
+  syncFullscreenButtons();
+}
+
+els.fullscreenBtn?.addEventListener('click', toggleFullscreen);
+els.lobbyFullscreenBtn?.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', syncFullscreenButtons);
+document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
 
 els.sfxBtn.addEventListener('click', () => {
   audio.ensureStarted();
