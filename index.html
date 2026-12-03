@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f141b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>CO-DRIVER — 3D Rally Duo</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Permanent+Marker&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Windshield Mud / Rain / Snow Overlay (Cockpit & Passenger views) -->
+  <canvas id="windshield-canvas" class="windshield-overlay hidden"></canvas>
+
+  <!-- Hidden remote audio element for WebRTC voice -->
+  <audio id="remote-voice-audio" autoplay playsinline></audio>
+
+  <!-- ========================================================= -->
+  <!-- LOBBY SCREEN                                              -->
+  <!-- ========================================================= -->
+  <div id="lobby-screen" class="overlay-screen">
+    <div class="lobby-card">
+      <header class="lobby-header">
+        <div class="header-top-row">
+          <div class="brand-badge">RALLY DUO · P2P VOICE</div>
+          <div class="lang-knob" id="lobby-lang-knob" role="group" aria-label="Language">
+            <button type="button" class="lang-opt active" data-lang="en">EN</button>
+            <button type="button" class="lang-opt" data-lang="es">ES</button>
+          </div>
+        </div>
+        <h1>CO-DRIVER</h1>
+        <p id="lobby-subtitle" class="subtitle">One drives blind. One reads the road &amp; runs the cockpit.</p>
+      </header>
+
+      <!-- Role Selection -->
+      <section class="lobby-section">
+        <label id="label-seat" class="section-label">1. Choose Your Seat</label>
+        <div class="role-grid">
+          <button type="button" class="role-btn active" data-role="driver">
+            <span class="role-icon">🏎️</span>
+            <span id="role-title-driver" class="role-title">Driver</span>
+            <span id="role-desc-driver" class="role-desc">Hands on the wheel. No map, no notes — trust your co-driver.</span>
+          </button>
+          <button type="button" class="role-btn" data-role="navigator">
+            <span class="role-icon">📖</span>
+            <span id="role-title-navigator" class="role-title">Navigator</span>
+            <span id="role-desc-navigator" class="role-desc">Passenger 3D view, live pace notes, wipers, lights &amp; alerts.</span>
+          </button>
+          <button type="button" class="role-btn" data-role="solo">
+            <span class="role-icon">🧭</span>
+            <span id="role-title-solo" class="role-title">Solo Driver</span>
+            <span id="role-desc-solo" class="role-desc">Practice driving alone with symbols &amp; voice pace notes.</span>
+          </button>
+          <button type="button" class="role-btn" data-role="solo-nav">
+            <span class="role-icon">🤖</span>
+            <span id="role-title-solonav" class="role-title">Solo Navigator</span>
+            <span id="role-desc-solonav" class="role-desc">AI drives the car while you practice reading notes &amp; switches.</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Stage Configuration (Driver & Solo) -->
+      <section id="stage-config-section" class="lobby-section">
+        <div class="section-header-row">
+          <label id="label-stage" class="section-label">2. Stage, Weather &amp; Time</label>
+          <button type="button" id="random-all-btn" class="mini-rand-btn" title="Randomize Landscape, Weather, Time &amp; Seed">🎲 Random All</button>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="chip-btn" data-theme="forest">🌲 Pine Ridge</button>
+          <button type="button" class="chip-btn" data-theme="desert">🏜️ Red Mesa</button>
+          <button type="button" class="chip-btn" data-theme="snow">❄️ Glacier Pass</button>
+          <button type="button" class="chip-btn active" data-theme="random">🎲 Random</button>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="chip-btn weather-btn" data-weather="clear">☀️ Clear</button>
+          <button type="button" class="chip-btn weather-btn" data-weather="fog">🌫️ Fog</button>
+          <button type="button" class="chip-btn weather-btn" data-weather="rain">🌧️ Rain &amp; Mud</button>
+          <button type="button" class="chip-btn weather-btn active" data-weather="random">🎲 Random</button>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="chip-btn time-btn" data-time="day">🌤️ Day</button>
+          <button type="button" class="chip-btn time-btn" data-time="sunset">🌅 Sunset</button>
+          <button type="button" class="chip-btn time-btn" data-time="night">🌙 Night</button>
+          <button type="button" class="chip-btn time-btn active" data-time="random">🎲 Random</button>
+        </div>
+        <div class="groupb-row">
+          <label class="toggle-label groupb-toggle">
+            <input id="group-b-checkbox" type="checkbox" />
+            <span id="group-b-label-text">🔥 Group B Mode — Dense crowds lining the stage edge (+ night flares!)</span>
+          </label>
+        </div>
+        <div class="seed-row">
+          <div class="input-group">
+            <span class="input-prefix">SEED</span>
+            <input id="seed-input" type="text" maxlength="16" value="PINE-101" autocomplete="off" spellcheck="false" />
+          </div>
+          <button type="button" id="random-seed-btn" class="secondary-btn" title="Generate new random stage">🎲 New Seed</button>
+        </div>
+      </section>
+
+      <!-- Navigator Notebook Mode (shown for Navigator & Solo Navigator) -->
+      <section id="notebook-mode-section" class="lobby-section hidden">
+        <label id="label-nbmode" class="section-label">Co-Driver Notebook Format</label>
+        <div class="preset-row">
+          <button type="button" id="nb-opt-newbie" class="chip-btn nb-mode-btn active" data-nbmode="newbie">📝 Newbie (Symbols + Subtitles)</button>
+          <button type="button" id="nb-opt-hardcore" class="chip-btn nb-mode-btn" data-nbmode="hardcore">🔥 Hardcore (WRC Symbols Only)</button>
+        </div>
+      </section>
+
+      <!-- Room Pairing (Driver / Navigator) -->
+      <section id="pairing-section" class="lobby-section">
+        <label id="label-connect" class="section-label">3. Connect With Partner</label>
+
+        <!-- Driver Room Host Panel -->
+        <div id="driver-pairing" class="pairing-box">
+          <div class="room-code-display">
+            <div>
+              <div class="tiny-label">YOUR ROOM CODE</div>
+              <div id="host-room-code" class="room-code-text">----</div>
+            </div>
+            <div class="room-actions">
+              <button type="button" id="copy-link-btn" class="secondary-btn">🔗 Copy Invite Link</button>
+            </div>
+          </div>
+          <p class="hint-text">Share the code or invite link with your Navigator. Voice chat starts automatically when they join.</p>
+        </div>
+
+        <!-- Navigator Room Join Panel -->
+        <div id="navigator-pairing" class="pairing-box hidden">
+          <div class="seed-row">
+            <div class="input-group">
+              <span class="input-prefix">CODE</span>
+              <input id="join-code-input" type="text" maxlength="8" placeholder="ABCD" autocomplete="off" spellcheck="false" />
+            </div>
+          </div>
+          <p class="hint-text">Enter the 4-letter room code from the Driver's screen (or open their invite link).</p>
+        </div>
+
+        <!-- Voice Toggle -->
+        <div class="voice-opt-row">
+          <label class="toggle-label">
+            <input id="enable-voice-checkbox" type="checkbox" checked />
+            <span>🎙️ Enable Live Voice Chat (WebRTC P2P)</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Status & Action Button -->
+      <div id="lobby-status" class="lobby-status hidden"></div>
+
+      <div class="lobby-footer">
+        <button type="button" id="start-btn" class="primary-btn">Create Room &amp; Enter Car</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- TOP SHARED BAR (In-Game)                                  -->
+  <!-- ========================================================= -->
+  <div id="top-bar" class="top-bar hidden">
+    <div class="top-left">
+      <button type="button" id="leave-btn" class="pill-btn" title="Back to Lobby">✕</button>
+      <div id="room-pill" class="pill-info hidden">
+        <span class="dot" id="conn-dot"></span>
+        <span id="conn-label">LOCAL</span>
+      </div>
+      <button type="button" id="share-ingame-btn" class="pill-btn hidden" title="Copy Navigator Invite Link">🔗 Invite</button>
+    </div>
+
+    <div class="top-center">
+      <div class="stage-timer" id="stage-timer">00:00.0</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="stage-progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="top-right">
+      <div class="lang-knob compact" id="ingame-lang-knob" role="group" aria-label="Language">
+        <button type="button" class="lang-opt active" data-lang="en">EN</button>
+        <button type="button" class="lang-opt" data-lang="es">ES</button>
+      </div>
+      <button type="button" id="voice-btn" class="pill-btn voice-pill hidden" title="Toggle Microphone">
+        <span id="voice-icon">🎙️</span>
+        <span id="voice-label">Mic</span>
+      </button>
+      <button type="button" id="voicenotes-btn" class="pill-btn hidden" title="Toggle Spoken Pace Notes">🗣️ Notes</button>
+      <button type="button" id="sfx-btn" class="pill-btn" title="Toggle Engine Audio">🔊</button>
+      <button type="button" id="cam-btn" class="pill-btn" title="Switch Camera (C)">🎥 Cockpit</button>
+    </div>
+  </div>
+
+  <!-- Countdown & Start Banner -->
+  <div id="countdown-overlay" class="countdown-overlay hidden">
+    <div id="countdown-text" class="countdown-text">3</div>
+  </div>
+
+  <!-- Waiting for Partner / Ready Banner -->
+  <div id="waiting-banner" class="waiting-banner hidden">
+    <div class="waiting-content">
+      <span id="waiting-text">Waiting for Navigator to join room <strong>----</strong>…</span>
+      <div class="waiting-actions">
+        <button type="button" id="waiting-copy-btn" class="secondary-btn small">🔗 Copy Link</button>
+        <button type="button" id="start-anyway-btn" class="primary-btn small">Start Stage Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Co-Driver Big Alert Toast (Driver HUD) -->
+  <div id="codriver-alert" class="codriver-alert hidden">
+    <div class="alert-icon" id="alert-icon">⚠️</div>
+    <div class="alert-label" id="alert-label">CAUTION!</div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- DRIVER HUD & TOUCH CONTROLS                               -->
+  <!-- ========================================================= -->
+  <div id="driver-hud" class="driver-hud hidden">
+    <!-- Solo-only Chained WRC Symbology Strip (shows up to 3 close upcoming notes side-by-side!) -->
+    <div id="solo-pacenote-pill" class="solo-symbol-strip hidden"></div>
+
+    <!-- Compact WRC telemetry cluster (big Gear readout to correlate directly with 1–6 turns!) -->
+    <div class="speedo-cluster">
+      <div class="cockpit-indicators">
+        <span id="ind-wipers" class="ind-chip">WIPERS <kbd class="key-hint solo-key">V</kbd></span>
+        <span id="ind-lights" class="ind-chip">LIGHTS <kbd class="key-hint solo-key">L</kbd></span>
+        <span id="ind-slip" class="ind-chip slip-chip hidden">DRIFT</span>
+      </div>
+      <div class="dash-main">
+        <div class="gear-box" id="gear-box" title="Current Gear (matches Turn 1–6)">
+          <span class="gear-label">GEAR</span>
+          <span id="gear-val" class="gear-big">1</span>
+        </div>
+        <div class="speed-col">
+          <span id="speed-val" class="speed-num">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+      </div>
+      <div class="rpm-bar"><div id="rpm-fill" class="rpm-fill"></div></div>
+      <div id="desktop-keys-legend" class="desktop-legend">
+        <span><kbd>C</kbd> Cam</span>
+        <span><kbd>R</kbd> Reset</span>
+        <span class="solo-key"><kbd>V</kbd> Wipers</span>
+        <span class="solo-key"><kbd>L</kbd> Lights</span>
+      </div>
+    </div>
+
+    <!-- Touch Controls: Left Steering -->
+    <div class="touch-zone touch-left">
+      <button type="button" id="btn-steer-left" class="touch-btn steer-btn" aria-label="Steer Left">
+        <span>◀</span>
+        <kbd class="key-hint">A / ◀</kbd>
+      </button>
+      <button type="button" id="btn-steer-right" class="touch-btn steer-btn" aria-label="Steer Right">
+        <span>▶</span>
+        <kbd class="key-hint">D / ▶</kbd>
+      </button>
+    </div>
+
+    <!-- Touch Controls: Right Pedals -->
+    <div class="touch-zone touch-right">
+      <div class="pedal-stack">
+        <button type="button" id="btn-drift" class="touch-btn drift-btn" aria-label="Handbrake">
+          <span>DRIFT</span>
+          <kbd class="key-hint">SPACE</kbd>
+        </button>
+        <button type="button" id="btn-brake" class="touch-btn brake-btn" aria-label="Brake or Reverse">
+          <span>BRAKE</span>
+          <kbd class="key-hint">S / ▼</kbd>
+        </button>
+      </div>
+      <button type="button" id="btn-gas" class="touch-btn gas-btn" aria-label="Gas">
+        <span>GAS</span>
+        <kbd class="key-hint">W / ▲</kbd>
+      </button>
+    </div>
+
+    <!-- Quick Reset Button (for driver if solo or stuck) -->
+    <button type="button" id="btn-driver-reset" class="driver-reset-btn" title="Reset car to road (R)">
+      <span>↺</span>
+      <kbd class="key-hint">R</kbd>
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- NAVIGATOR HUD: ROADBOOK + MINI-MAP + CO-DRIVER DECK       -->
+  <!-- ========================================================= -->
+  <div id="navigator-hud" class="navigator-hud hidden">
+    <!-- Top-right floating Mini-Map (toggleable) -->
+    <div id="nav-minimap-wrap" class="nav-minimap-wrap">
+      <canvas id="nav-minimap" width="144" height="144"></canvas>
+      <div class="minimap-speed"><span id="nav-speed-val">0</span> km/h</div>
+    </div>
+
+    <!-- Bottom Co-Driver Dock: Authentic Spiral Pace-Note Notebook + Interactive Switches -->
+    <div class="nav-dock">
+      <!-- Spiral-Bound Rally Co-Driver Notebook -->
+      <div id="notebook-pad" class="notebook-pad mode-newbie">
+        <div class="notebook-rings" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="notebook-topbar">
+          <div class="nb-meta-left">
+            <span id="nav-stage-info" class="nb-trip">TRIP 0.00 km</span>
+            <span id="nb-page-range" class="nb-range">0.0–0.6 km</span>
+          </div>
+          <div class="nb-meta-right">
+            <button type="button" id="nb-legend-btn" class="nb-mini-btn" title="WRC Symbol Key">?</button>
+            <button type="button" id="nb-mode-toggle" class="nb-mini-btn" title="Switch Newbie / Hardcore">📝 Newbie</button>
+          </div>
+        </div>
+
+        <!-- Quick WRC Symbology Cheat-Sheet Popover -->
+        <div id="nb-legend-pop" class="nb-legend hidden">
+          <span><strong>6→1</strong> Fast to Tight (+/-)</span>
+          <span><strong>Sq</strong> Square 90°</span>
+          <span><strong>HP</strong> Hairpin</span>
+          <span><strong>→</strong> Into</span>
+          <span><strong>&gt;</strong> Tightens</span>
+          <span><strong>&lt;</strong> Opens</span>
+          <span><strong>/Cr</strong> Over Crest</span>
+          <span><strong>JMP</strong> Jump</span>
+          <span><strong>DIP</strong> Dip</span>
+          <span><strong>BRG</strong> Narrow Bridge</span>
+          <span><strong>&gt;&lt;</strong> Narrows</span>
+          <span><strong>SPL</strong> Water Splash</span>
+          <span><strong>AC</strong> Adverse Camber</span>
+          <span><strong>DEC</strong> Deceptive</span>
+          <span><strong>BLD</strong> Unseen</span>
+          <span><strong>DC</strong> Don't Cut</span>
+          <span><strong>CUT</strong> Cut Inside</span>
+          <span><strong>!!</strong> Caution (Red)</span>
+        </div>
+
+        <!-- Ruled Notebook Page Lines -->
+        <div id="nb-page-sheet" class="nb-page-sheet"></div>
+
+        <!-- Manual Page Flip Footer -->
+        <div class="nb-footer">
+          <button type="button" id="nb-prev-btn" class="nb-flip-btn secondary" title="Previous Page (←)">
+            ◀ Prev <kbd class="key-hint">←</kbd>
+          </button>
+          <span id="nb-page-num" class="nb-page-num">PAGE 1 / 4</span>
+          <button type="button" id="nb-next-btn" class="nb-flip-btn primary" title="Flip Page (Space / →)">
+            Flip Page ↷ <kbd class="key-hint">SPACE</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Co-Driver Control Deck -->
+      <div class="codriver-deck">
+        <button type="button" id="cd-wipers-btn" class="cd-switch">
+          <span class="cd-icon">🌧️</span>
+          <span id="cd-wipers-title" class="cd-title">Wipers</span>
+          <span class="cd-state" id="cd-wipers-state">OFF</span>
+        </button>
+        <button type="button" id="cd-lights-btn" class="cd-switch">
+          <span class="cd-icon">💡</span>
+          <span id="cd-lights-title" class="cd-title">Lights</span>
+          <span class="cd-state" id="cd-lights-state">OFF</span>
+        </button>
+        <button type="button" id="cd-caution-btn" class="cd-switch warn">
+          <span class="cd-icon">⚠️</span>
+          <span id="cd-caution-title" class="cd-title">Caution!</span>
+          <span class="cd-state">ALERT</span>
+        </button>
+        <button type="button" id="cd-brake-btn" class="cd-switch danger">
+          <span class="cd-icon">🛑</span>
+          <span id="cd-brake-title" class="cd-title">Brake!</span>
+          <span class="cd-state">PING</span>
+        </button>
+        <button type="button" id="cd-flatout-btn" class="cd-switch go">
+          <span class="cd-icon">🔥</span>
+          <span id="cd-flatout-title" class="cd-title">Flat Out!</span>
+          <span class="cd-state">GO</span>
+        </button>
+        <button type="button" id="cd-reset-btn" class="cd-switch util">
+          <span class="cd-icon">↺</span>
+          <span id="cd-reset-title" class="cd-title">Tow Car</span>
+          <span class="cd-state">RESET</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- STAGE FINISH SUMMARY MODAL                                -->
+  <!-- ========================================================= -->
+  <div id="finish-screen" class="overlay-screen hidden">
+    <div class="lobby-card finish-card">
+      <div class="brand-badge">STAGE COMPLETE</div>
+      <h2 id="finish-title">🏁 FINISH!</h2>
+      <div id="finish-time" class="finish-time">01:42.8</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">TOP SPEED</div>
+          <div id="stat-top-speed" class="stat-val">132 km/h</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">OFF-ROAD</div>
+          <div id="stat-offroad" class="stat-val">2</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">CO-DRIVER CALLS</div>
+          <div id="stat-assists" class="stat-val">7</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">STAGE SEED</div>
+          <div id="stat-seed" class="stat-val">PINE-101</div>
+        </div>
+      </div>
+      <button type="button" id="watch-replay-btn" class="primary-btn replay-launch-btn">🎬 Watch TV Replay</button>
+      <div class="finish-actions">
+        <button type="button" id="retry-stage-btn" class="secondary-btn">↺ Retry Stage</button>
+        <button type="button" id="next-stage-btn" class="secondary-btn">🎲 Next Stage</button>
+      </div>
+      <button type="button" id="finish-lobby-btn" class="text-btn">Back to Lobby (Swap Seats)</button>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- WRC TV BROADCAST REPLAY OVERLAY                           -->
+  <!-- ========================================================= -->
+  <div id="replay-hud" class="replay-hud hidden">
+    <div class="replay-tv-bug">
+      <div class="tv-live-pill"><span class="tv-rec-dot"></span>WRC TV REPLAY</div>
+      <div id="replay-cam-badge" class="tv-cam-tag">TRACKSIDE CAM</div>
+      <div class="tv-telem-pill">
+        <span class="tv-gear">G<strong id="replay-gear-val">1</strong></span>
+        <span class="tv-speed"><strong id="replay-speed-val">0</strong> KM/H</span>
+      </div>
+    </div>
+
+    <div class="replay-deck">
+      <div class="replay-cam-row">
+        <button type="button" class="replay-cam-btn active" data-rcam="auto">📺 Auto TV</button>
+        <button type="button" class="replay-cam-btn" data-rcam="trackside">🎥 Trackside</button>
+        <button type="button" class="replay-cam-btn" data-rcam="heli">🚁 Heli</button>
+        <button type="button" class="replay-cam-btn" data-rcam="chase">🏎️ Chase</button>
+        <button type="button" class="replay-cam-btn" data-rcam="bumper">🛞 Fender</button>
+        <button type="button" class="replay-cam-btn" data-rcam="onboard">📹 Onboard</button>
+      </div>
+      <div class="replay-transport-row">
+        <button type="button" id="replay-play-btn" class="pill-btn" title="Play / Pause (Space)">⏸</button>
+        <input id="replay-scrubber" class="replay-scrubber" type="range" min="0" max="1000" value="0" />
+        <span id="replay-time-label" class="replay-time-label">00:00.0 / 00:00.0</span>
+        <button type="button" id="replay-speed-btn" class="pill-btn" title="Playback Speed">1.0x</button>
+        <button type="button" id="replay-exit-btn" class="pill-btn replay-exit-btn">✕ Results</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
