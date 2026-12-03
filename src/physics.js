@@ -49,6 +49,7 @@ export function createCarPhysics(stage) {
     gear: 1,
     rpm: 0.15,
     braking: false,
+    throttle: 0,
     drifting: false,
     understeering: false,
     airborne: false,
@@ -139,6 +140,7 @@ export function createCarPhysics(stage) {
     const throttle = canDrive
       ? (typeof input.throttleValue === 'number' ? Math.max(0, Math.min(1, input.throttleValue)) : input.gas ? 1 : 0)
       : 0;
+    state.throttle = throttle;
     const brakeInput = canDrive
       ? (typeof input.brakeValue === 'number' ? Math.max(0, Math.min(1, input.brakeValue)) : input.brake ? 1 : 0)
       : 0;

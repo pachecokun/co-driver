@@ -1071,7 +1071,7 @@ function animate(now) {
       const frac = info.duration > 0 ? info.playTime / info.duration : 0;
       els.replayScrubber.value = String(Math.round(frac * 1000));
       els.replayTimeLabel.textContent = `${formatTime(info.playTime)} / ${formatTime(info.duration)}`;
-      audio.updateEngine(st, info.playing);
+      audio.updateEngine(st, info.playing, stage);
       audio.updateCrowd(info.crowdIntensity || 0, info.playing);
     }
     renderer.render(scene, camera);
@@ -1110,6 +1110,8 @@ function animate(now) {
           roll: activeState.roll,
           slope: activeState.slope,
           braking: activeState.braking,
+          throttle: activeState.throttle,
+          drifting: activeState.drifting,
           offRoad: activeState.offRoad,
           inSplash: activeState.inSplash,
           airborne: activeState.airborne,
@@ -1138,7 +1140,7 @@ function animate(now) {
         voiceNotes.update(activeState, stage);
       }
     }
-    audio.updateEngine(activeState, activeState.running && !activeState.finished);
+    audio.updateEngine(activeState, activeState.running && !activeState.finished, stage);
 
     if (activeState.finished && !finishedHandled) {
       finishedHandled = true;
@@ -1170,6 +1172,8 @@ function animate(now) {
       navState.roll += (remoteTarget.roll - navState.roll) * k;
       navState.slope += (remoteTarget.slope - navState.slope) * k;
       navState.braking = remoteTarget.braking;
+      navState.throttle = remoteTarget.throttle || 0;
+      navState.drifting = !!remoteTarget.drifting;
       navState.offRoad = remoteTarget.offRoad;
       navState.inSplash = remoteTarget.inSplash;
       navState.airborne = remoteTarget.airborne;
@@ -1189,7 +1193,7 @@ function animate(now) {
     }
 
     navigatorUI.update(activeState, stage);
-    audio.updateEngine(activeState, activeState.running && !activeState.finished);
+    audio.updateEngine(activeState, activeState.running && !activeState.finished, stage);
   }
 
   // Record telemetry frame for post-stage TV Broadcast Replay!
