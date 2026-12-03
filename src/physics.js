@@ -25,6 +25,7 @@ export function createCarPhysics(stage) {
   let suspPitchVel = 0;
   let suspRoll = 0;
   let suspRollVel = 0;
+  let smoothAirPitch = 0;
 
   const state = {
     x: startPt.x,
@@ -317,7 +318,8 @@ export function createCarPhysics(stage) {
       state.x += state.vx * subDt;
       state.z += state.vz * subDt;
 
-      // Vertical surface tracking + Newtonian Jump Liftoff
+      // Vertical surface tracking + True Ballistic Newtonian Jump Liftoff!
+      // Car leaves the ground the exact instant the crest drops away faster than gravity (9.81 m/s²).
       const postProj = stage.projectToRoad(state.x, state.z, state.roadIndex);
       state.roadIndex = postProj.index;
       const groundY = stage.samplePhysicsHeight(state.x, state.z);
@@ -327,19 +329,23 @@ export function createCarPhysics(stage) {
       const slopeVy = postProj.slope * Math.max(0, newFwd);
 
       if (!state.airborne) {
-        if (state.vy > 1.5 && newFwd > 14 && (state.vy - slopeVy) > 15.0 * subDt) {
+        const freeVy = state.vy - GRAVITY * subDt;
+        const freeY = state.y + state.vy * subDt - 0.5 * GRAVITY * subDt * subDt;
+        if (newFwd > 12 && (state.vy - slopeVy) > GRAVITY * subDt && freeY >= groundY - 0.002) {
           state.airborne = true;
+          state.y = Math.max(groundY, freeY);
+          state.vy = freeVy;
         } else {
           state.y = groundY;
           state.vy = slopeVy;
         }
-      }
-      if (state.airborne) {
-        state.vy -= 14.5 * subDt;
+      } else {
+        state.vy -= 10.2 * subDt;
         state.y += state.vy * subDt;
         if (state.y <= groundY) {
-          // Suspension landing thud
-          suspPitchVel -= Math.min(1.6, Math.abs(state.vy) * 0.14);
+          // Suspension landing compression thud proportional to vertical impact speed
+          const impact = Math.max(0, slopeVy - state.vy);
+          suspPitchVel -= Math.min(1.5, impact * 0.14);
           state.y = groundY;
           state.vy = slopeVy;
           state.airborne = false;
@@ -400,8 +406,11 @@ export function createCarPhysics(stage) {
     suspRollVel += ((targetSuspRoll - suspRoll) * 58 - suspRollVel * 8.5) * totalDt;
     suspRoll += suspRollVel * totalDt;
 
-    const airPitch = state.airborne ? Math.max(-0.20, Math.min(0.22, state.vy * 0.038)) : state.slope * 0.92;
-    state.pitch = airPitch + suspPitch;
+    const targetAirPitch = state.airborne
+      ? Math.max(-0.22, Math.min(0.24, Math.atan2(state.vy, Math.max(9, Math.abs(state.speed))) * 0.92))
+      : state.slope * 0.92;
+    smoothAirPitch += (targetAirPitch - smoothAirPitch) * Math.min(1, totalDt * (state.airborne ? 6.5 : 14.0));
+    state.pitch = smoothAirPitch + suspPitch;
     state.roll = suspRoll;
     updateQuaternion();
 
