@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>CO-DRIVER — 3D Rally Duo</title>
-  <link rel="stylesheet" href="./styles.css?v=1796283622" />
+  <link rel="stylesheet" href="./styles.css?v=1796283887" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Permanent+Marker&display=swap" rel="stylesheet" />
@@ -205,6 +205,7 @@
         <span id="voice-icon">🎙️</span>
         <span id="voice-label">Mic</span>
       </button>
+      <button type="button" id="solocards-btn" class="pill-btn hidden" title="Show/Hide Pace-Note Cards">🃏 Cards</button>
       <button type="button" id="voicenotes-btn" class="pill-btn hidden" title="Toggle Spoken Pace Notes">🗣️ Notes</button>
       <button type="button" id="sfx-btn" class="pill-btn" title="Toggle Engine Audio">🔊</button>
       <button type="button" id="cam-btn" class="pill-btn" title="Switch Camera (C)">🎥 Cockpit</button>
@@ -355,19 +356,8 @@
           <span><strong>!!</strong> Caution (Red)</span>
         </div>
 
-        <!-- Ruled Notebook Page Lines -->
+        <!-- Auto-Scrolling Ruled Notebook Lines -->
         <div id="nb-page-sheet" class="nb-page-sheet"></div>
-
-        <!-- Manual Page Flip Footer -->
-        <div class="nb-footer">
-          <button type="button" id="nb-prev-btn" class="nb-flip-btn secondary" title="Previous Page (←)">
-            ◀ Prev <kbd class="key-hint">←</kbd>
-          </button>
-          <span id="nb-page-num" class="nb-page-num">PAGE 1 / 4</span>
-          <button type="button" id="nb-next-btn" class="nb-flip-btn primary" title="Flip Page (Space / →)">
-            Flip Page ↷ <kbd class="key-hint">SPACE</kbd>
-          </button>
-        </div>
       </div>
 
       <!-- Interactive Co-Driver Control Deck -->
@@ -473,6 +463,6 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=1796283622"></script>
+  <script type="module" src="./src/main.js?v=1796283887"></script>
 </body>
 </html>

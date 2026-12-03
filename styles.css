@@ -1247,10 +1247,19 @@ body:not(.is-solo-driver) .solo-key {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   padding-left: 10px;
+  padding-bottom: 36px;
   border-left: 2px solid rgba(220, 38, 38, 0.42);
-  min-height: 186px;
+  height: 210px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nb-page-sheet::-webkit-scrollbar {
+  display: none;
 }
 
 .nb-page-sheet.flipping {
@@ -2023,8 +2032,9 @@ body:not(.is-solo-driver) .solo-key {
   }
 
   .nb-page-sheet {
-    min-height: 112px;
+    height: 146px;
     padding-left: 6px;
+    padding-bottom: 28px;
     border-left-color: rgba(220, 38, 38, 0.28);
     gap: 2px;
   }
@@ -2125,7 +2135,8 @@ body:not(.is-solo-driver) .solo-key {
   }
 
   .nb-page-sheet {
-    min-height: 88px;
+    height: 102px;
+    padding-bottom: 22px;
   }
 
   .nb-lead,

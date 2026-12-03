@@ -48,6 +48,8 @@ export function createDriverUI({ onReset, onCameraToggle, onSoloWipers, onSoloLi
 
   let alertTimer = null;
   let lastSoloKey = '';
+  let showSoloCards = true;
+  let currentlySolo = false;
   onLangChange(() => { lastSoloKey = ''; });
 
   function syncInputVisual(key) {
@@ -161,14 +163,22 @@ export function createDriverUI({ onReset, onCameraToggle, onSoloWipers, onSoloLi
   });
 
   function show(isSolo) {
+    currentlySolo = !!isSolo;
     els.hud.classList.remove('hidden');
-    els.soloStrip.classList.toggle('hidden', !isSolo);
+    els.soloStrip.classList.toggle('hidden', !isSolo || !showSoloCards);
     lastSoloKey = '';
     document.body.classList.toggle('is-solo-driver', !!isSolo);
     els.indWipers.style.pointerEvents = isSolo ? 'auto' : 'none';
     els.indLights.style.pointerEvents = isSolo ? 'auto' : 'none';
     els.indWipers.style.cursor = isSolo ? 'pointer' : 'default';
     els.indLights.style.cursor = isSolo ? 'pointer' : 'default';
+  }
+
+  function setShowCards(val) {
+    showSoloCards = !!val;
+    if (currentlySolo) {
+      els.soloStrip.classList.toggle('hidden', !showSoloCards);
+    }
   }
 
   function hide() {
@@ -223,7 +233,7 @@ export function createDriverUI({ onReset, onCameraToggle, onSoloWipers, onSoloLi
       els.indSlip.className = 'ind-chip slip-chip hidden';
     }
 
-    if (isSolo && stage) {
+    if (isSolo && showSoloCards && stage) {
       const chain = findUpcomingNoteChain(stage.paceNotes, state.distAlongStage);
       if (chain.length > 0) {
         const lang = getLang();
@@ -284,6 +294,7 @@ export function createDriverUI({ onReset, onCameraToggle, onSoloWipers, onSoloLi
     input,
     show,
     hide,
+    setShowCards,
     showAlert,
     update,
   };

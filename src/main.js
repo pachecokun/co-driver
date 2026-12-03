@@ -109,6 +109,7 @@ const els = {
   voiceBtn: document.getElementById('voice-btn'),
   voiceIcon: document.getElementById('voice-icon'),
   voiceLabel: document.getElementById('voice-label'),
+  solocardsBtn: document.getElementById('solocards-btn'),
   voicenotesBtn: document.getElementById('voicenotes-btn'),
   sfxBtn: document.getElementById('sfx-btn'),
   camBtn: document.getElementById('cam-btn'),
@@ -297,6 +298,7 @@ function applyLanguageUI() {
   setText('cd-flatout-title', 'cdFlatout');
   setText('cd-reset-title', 'cdReset');
 
+  syncSoloCardsButton();
   refreshLobbyUI();
 }
 
@@ -520,6 +522,22 @@ els.sfxBtn.addEventListener('click', () => {
   els.sfxBtn.textContent = nextMuted ? '🔇' : '🔊';
 });
 
+let soloCardsEnabled = true;
+
+function syncSoloCardsButton() {
+  if (!els.solocardsBtn) return;
+  const isEs = getLang() === 'es';
+  els.solocardsBtn.textContent = soloCardsEnabled
+    ? (isEs ? '🃏 Tarjetas' : '🃏 Cards')
+    : (isEs ? '🎧 Solo Audio' : '🎧 Audio Only');
+}
+
+els.solocardsBtn.addEventListener('click', () => {
+  soloCardsEnabled = !soloCardsEnabled;
+  driverUI.setShowCards(soloCardsEnabled);
+  syncSoloCardsButton();
+});
+
 els.voicenotesBtn.addEventListener('click', () => {
   const next = !voiceNotes.isEnabled();
   voiceNotes.setEnabled(next);
@@ -697,7 +715,9 @@ function enterGame() {
     cameraMode = isSoloNav ? 'passenger' : 'cockpit';
     updateCamBtnLabel();
     els.camBtn.classList.toggle('hidden', isSoloNav);
+    els.solocardsBtn.classList.toggle('hidden', isSoloNav);
     els.voicenotesBtn.classList.toggle('hidden', isSoloNav || !voiceNotes.supported);
+    syncSoloCardsButton();
     els.roomPill.classList.toggle('hidden', !isSoloNav);
     if (isSoloNav) {
       els.connLabel.textContent = 'AI DRIVER';
@@ -719,6 +739,7 @@ function enterGame() {
   }
 
   // Multiplayer (Driver or Navigator)
+  els.solocardsBtn.classList.add('hidden');
   els.voicenotesBtn.classList.add('hidden');
   els.roomPill.classList.remove('hidden');
   els.voiceBtn.classList.remove('hidden');

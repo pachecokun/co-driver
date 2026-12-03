@@ -1,16 +1,14 @@
 import { paceNoteSvg } from './pacenotes.js';
 import { getLang, localizeNote, onLangChange, t } from './i18n.js';
 
-const NOTES_PER_PAGE = 5;
-
 /**
  * Navigator (Co-Driver) HUD:
  *  - Authentic spiral-bound rally pace-note notebook using standard WRC symbology
- *  - Manual page flipping via Space / ArrowRight / Enter or on-screen button (with paper SFX!)
- *  - Newbie mode (symbols + plain-English subtitles + live tracker) vs. Hardcore mode (pure WRC symbols only!)
+ *  - Continuous auto-scrolling sheet that smoothly tracks the car's active & next instruction
+ *  - Newbie mode (symbols + subtitles + focus blur on current & next note) vs. Hardcore mode (pure WRC symbols)
  *  - Rotating Stage Mini-Map + Interactive Co-Driver Control Deck
  */
-export function createNavigatorUI({ onAction, onPageFlip }) {
+export function createNavigatorUI({ onAction }) {
   const els = {
     hud: document.getElementById('navigator-hud'),
     minimap: document.getElementById('nav-minimap'),
@@ -20,9 +18,6 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     pad: document.getElementById('notebook-pad'),
     pageSheet: document.getElementById('nb-page-sheet'),
     pageRange: document.getElementById('nb-page-range'),
-    pageNum: document.getElementById('nb-page-num'),
-    prevBtn: document.getElementById('nb-prev-btn'),
-    nextBtn: document.getElementById('nb-next-btn'),
     modeToggle: document.getElementById('nb-mode-toggle'),
     legendBtn: document.getElementById('nb-legend-btn'),
     legendPop: document.getElementById('nb-legend-pop'),
@@ -40,20 +35,17 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
   const mapCtx = els.minimap.getContext('2d');
   let visible = false;
   let notebookMode = 'newbie'; // 'newbie' | 'hardcore'
-  let currentPage = 0;
-  let totalPages = 1;
   let currentStageRef = null;
   let renderedStageSeed = null;
-  let renderedPage = -1;
   let renderedLang = '';
+  let lastScrolledIdx = -1;
+  let manualScrollUntil = 0;
 
   onLangChange(() => {
     renderedLang = '';
     setNotebookMode(notebookMode);
     els.legendPop.innerHTML = t('legendHtml');
-    els.prevBtn.innerHTML = `${t('flipPrev')} <kbd class="key-hint">←</kbd>`;
-    els.nextBtn.innerHTML = `${t('flipNext')} <kbd class="key-hint">SPACE</kbd>`;
-    if (currentStageRef) renderCurrentPage(currentStageRef, false);
+    if (currentStageRef) renderAllNotes(currentStageRef);
   });
 
   els.wipersBtn.addEventListener('click', () => onAction?.('wipers'));
@@ -63,8 +55,10 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
   els.flatoutBtn.addEventListener('click', () => onAction?.('alert', 'flatout'));
   els.resetBtn.addEventListener('click', () => onAction?.('reset'));
 
-  els.prevBtn.addEventListener('click', () => flipPage(-1));
-  els.nextBtn.addEventListener('click', () => flipPage(1));
+  // Let Navigator peek ahead by touch/wheel scrolling; resume auto-scroll cleanly after 2.2s
+  const pauseAutoScroll = () => { manualScrollUntil = performance.now() + 2200; };
+  els.pageSheet.addEventListener('wheel', pauseAutoScroll, { passive: true });
+  els.pageSheet.addEventListener('touchstart', pauseAutoScroll, { passive: true });
 
   els.legendBtn.addEventListener('click', () => {
     els.legendPop.classList.toggle('hidden');
@@ -74,19 +68,12 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     setNotebookMode(notebookMode === 'newbie' ? 'hardcore' : 'newbie');
   });
 
-  // Keyboard shortcuts for Co-Driver page flipping (Space / ArrowRight / Enter -> Next, ArrowLeft -> Prev)
   window.addEventListener('keydown', (e) => {
     if (!visible) return;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     document.body.classList.add('is-desktop');
 
-    if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'Enter' || e.code === 'KeyD') {
-      e.preventDefault();
-      flipPage(1);
-    } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-      e.preventDefault();
-      flipPage(-1);
-    } else if (e.code === 'KeyH') {
+    if (e.code === 'KeyH') {
       setNotebookMode(notebookMode === 'newbie' ? 'hardcore' : 'newbie');
     }
   });
@@ -97,43 +84,20 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     els.pad.classList.toggle('mode-hardcore', notebookMode === 'hardcore');
     els.modeToggle.textContent = notebookMode === 'hardcore' ? t('nbHardcoreShort') : t('nbNewbieShort');
     els.modeToggle.classList.toggle('hardcore-active', notebookMode === 'hardcore');
-    if (notebookMode === 'hardcore') {
-      els.nextBtn.classList.remove('needs-flip');
-    }
   }
 
-  function flipPage(delta) {
-    if (!currentStageRef) return;
-    const next = Math.max(0, Math.min(totalPages - 1, currentPage + delta));
-    if (next === currentPage) return;
-    currentPage = next;
-    renderCurrentPage(currentStageRef, true);
-    onPageFlip?.();
-  }
-
-  function renderCurrentPage(stage, animate = false) {
+  function renderAllNotes(stage) {
     const lang = getLang();
     const notes = stage.paceNotes;
-    totalPages = Math.max(1, Math.ceil(notes.length / NOTES_PER_PAGE));
-    currentPage = Math.max(0, Math.min(totalPages - 1, currentPage));
-    renderedPage = currentPage;
     renderedStageSeed = stage.seed;
     renderedLang = lang;
+    lastScrolledIdx = -1;
 
-    const startIdx = currentPage * NOTES_PER_PAGE;
-    const slice = notes.slice(startIdx, startIdx + NOTES_PER_PAGE);
-
-    const startKm = ((slice[0]?.startDist || 0) / 1000).toFixed(2);
-    const endKm = ((slice[slice.length - 1]?.endDist || stage.totalDistance) / 1000).toFixed(2);
-    els.pageRange.textContent = `${startKm}–${endKm} km`;
-    els.pageNum.textContent = `${t('pageWord')} ${currentPage + 1} / ${totalPages}`;
-    els.prevBtn.disabled = currentPage === 0;
-    els.nextBtn.disabled = currentPage >= totalPages - 1;
-
-    els.pageSheet.innerHTML = slice
+    els.pageRange.textContent = `1 / ${notes.length}`;
+    els.pageSheet.innerHTML = notes
       .map((n, rowIdx) => {
         const loc = localizeNote(n, lang);
-        const tilt = ((n.id * 7 + rowIdx * 3) % 5 - 2) * 0.25;
+        const tilt = ((n.id * 7 + rowIdx * 3) % 5 - 2) * 0.2;
         const leadCls = n.isInto ? 'nb-lead is-into' : 'nb-lead';
         const leadTxt = n.leadToken || '';
         const isDanger = !!n.caution || n.isHairpin || n.isSquare || n.type === 'bridge';
@@ -144,11 +108,11 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
           .join('');
 
         return `
-          <div class="nb-line" data-note-id="${n.id}" style="transform: rotate(${tilt}deg)">
+          <div class="nb-line" data-note-id="${n.id}" data-note-idx="${rowIdx}" style="transform: rotate(${tilt}deg)">
             <div class="nb-line-main">
               <span class="${leadCls}">${leadTxt}</span>
               ${cautionInk}
-              <span class="ink-sketch${isDanger ? ' ink-red' : ''}">${paceNoteSvg(n, 26)}</span>
+              <span class="ink-sketch${isDanger ? ' ink-red' : ''}">${paceNoteSvg(n, 24)}</span>
               <span class="ink-call${isDanger ? ' ink-red ink-underline' : ''}">${loc.mainCall}</span>
               <span class="ink-extras">${extrasHtml}</span>
               <span class="nb-live-dist"></span>
@@ -158,12 +122,7 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
         `;
       })
       .join('');
-
-    if (animate) {
-      els.pageSheet.classList.remove('flipping');
-      void els.pageSheet.offsetWidth;
-      els.pageSheet.classList.add('flipping');
-    }
+    els.pageSheet.scrollTop = 0;
   }
 
   function show(initialMode = notebookMode) {
@@ -171,8 +130,8 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     els.hud.classList.remove('hidden');
     els.legendPop.classList.add('hidden');
     setNotebookMode(initialMode);
-    currentPage = 0;
-    renderedPage = -1;
+    lastScrolledIdx = -1;
+    els.pageSheet.scrollTop = 0;
   }
 
   function hide() {
@@ -184,10 +143,9 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     if (!stage) return;
     currentStageRef = stage;
 
-    // Re-render page when a new stage loads or language switches
-    if (renderedStageSeed !== stage.seed || renderedPage !== currentPage || renderedLang !== getLang()) {
-      if (renderedStageSeed !== stage.seed) currentPage = 0;
-      renderCurrentPage(stage, false);
+    // Render full continuous notepad when stage loads or language switches
+    if (renderedStageSeed !== stage.seed || renderedLang !== getLang()) {
+      renderAllNotes(stage);
     }
 
     const kmh = Math.round(Math.hypot(state.speed, state.lateralSpeed || 0) * 3.6);
@@ -202,7 +160,7 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     els.lightsState.textContent =
       state.lightsMode === 2 ? 'HIGH' : state.lightsMode === 1 ? 'LOW' : 'OFF';
 
-    // Determine which note the car is approaching (for Newbie live highlight & page-turn cue)
+    // Determine which note the car is approaching
     const notes = stage.paceNotes;
     let activeIdx = notes.length - 1;
     for (let i = 0; i < notes.length; i++) {
@@ -213,20 +171,21 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
     }
     const activeNote = notes[activeIdx];
     const nextNote = notes[activeIdx + 1];
-    const activePage = Math.floor(activeIdx / NOTES_PER_PAGE);
+    els.pageRange.textContent = `${activeIdx + 1} / ${notes.length}`;
 
-    if (notebookMode === 'newbie') {
-      // Gently pulse the Flip Page button when the car moves onto the next page
-      els.nextBtn.classList.toggle('needs-flip', activePage > currentPage);
+    const lineEls = els.pageSheet.querySelectorAll('.nb-line');
+    let activeEl = null;
 
-      const lineEls = els.pageSheet.querySelectorAll('.nb-line');
-      lineEls.forEach((lineEl) => {
-        const id = Number(lineEl.dataset.noteId);
-        const note = notes[id];
-        if (!note) return;
-        const isCurrent = activeNote && id === activeNote.id;
-        const isNext = !!(nextNote && id === nextNote.id);
-        const isPassed = note.endDist <= state.distAlongStage + 4;
+    lineEls.forEach((lineEl) => {
+      const idx = Number(lineEl.dataset.noteIdx);
+      const note = notes[idx];
+      if (!note) return;
+      const isCurrent = idx === activeIdx;
+      const isNext = idx === activeIdx + 1;
+      const isPassed = note.endDist <= state.distAlongStage + 4;
+      if (isCurrent) activeEl = lineEl;
+
+      if (notebookMode === 'newbie') {
         lineEl.classList.toggle('is-current', isCurrent);
         lineEl.classList.toggle('is-next', isNext);
         lineEl.classList.toggle('is-passed', isPassed);
@@ -240,12 +199,16 @@ export function createNavigatorUI({ onAction, onPageFlip }) {
             distSpan.textContent = d <= 12 ? t('nowWord') : `${d}m`;
           }
         }
-      });
-    } else {
-      els.nextBtn.classList.remove('needs-flip');
-      els.pageSheet.querySelectorAll('.nb-line').forEach((lineEl) => {
+      } else {
         lineEl.classList.remove('is-current', 'is-next', 'is-passed');
-      });
+      }
+    });
+
+    // Smooth auto-scroll so current & next instruction always sit comfortably in view!
+    if (activeEl && activeIdx !== lastScrolledIdx && performance.now() > manualScrollUntil) {
+      lastScrolledIdx = activeIdx;
+      const targetTop = Math.max(0, activeEl.offsetTop - 8);
+      els.pageSheet.scrollTo({ top: targetTop, behavior: activeIdx === 0 ? 'auto' : 'smooth' });
     }
 
     drawMiniMap(mapCtx, els.minimap.width, els.minimap.height, stage, state);
