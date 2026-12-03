@@ -1335,9 +1335,9 @@ body:not(.is-solo-driver) .solo-key {
   flex-direction: column;
   gap: 2px;
   padding-left: 10px;
-  padding-bottom: 36px;
+  padding-bottom: 44px;
   border-left: 2px solid rgba(220, 38, 38, 0.42);
-  height: 210px;
+  height: 248px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -2112,21 +2112,21 @@ body:not(.is-solo-driver) .solo-key {
   }
 
   .nb-page-sheet {
-    height: 146px;
+    height: min(214px, 36dvh);
     padding-left: 6px;
-    padding-bottom: 28px;
+    padding-bottom: 32px;
     border-left-color: rgba(220, 38, 38, 0.28);
-    gap: 2px;
+    gap: 1px;
   }
 
-  /* Inactive lines: ultra see-through, zero blur! */
+  /* Inactive lines: sheer & see-through (zero blur), still crisp enough to read 4 notes ahead! */
   .nb-line {
-    padding: 2px 5px;
+    padding: 1.5px 5px;
     border-radius: 6px;
     background: transparent;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    opacity: 0.42;
+    opacity: 0.56;
     transition: opacity 0.14s ease, background 0.14s ease;
   }
 
@@ -2404,8 +2404,18 @@ body:not(.is-solo-driver) .solo-key {
   }
 
   .nb-page-sheet {
-    height: 102px;
-    padding-bottom: 22px;
+    height: min(172px, 46dvh);
+    padding-bottom: 26px;
+    gap: 1px;
+  }
+
+  .nb-line {
+    padding: 1px 4px;
+  }
+
+  .ink-sketch svg {
+    width: 18px;
+    height: 18px;
   }
 
   .nb-lead,
@@ -2418,6 +2428,7 @@ body:not(.is-solo-driver) .solo-key {
 
   .nb-subtitle {
     font-size: 8.5px;
+    line-height: 1.05;
   }
 
   .codriver-deck {

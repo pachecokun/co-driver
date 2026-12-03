@@ -204,10 +204,10 @@ export function createNavigatorUI({ onAction }) {
       }
     });
 
-    // Smooth auto-scroll so current & next instruction always sit comfortably in view!
+    // Smooth auto-scroll keeping the active instruction pinned at top so 4 upcoming notes stay visible below!
     if (activeEl && activeIdx !== lastScrolledIdx && performance.now() > manualScrollUntil) {
       lastScrolledIdx = activeIdx;
-      const targetTop = Math.max(0, activeEl.offsetTop - 8);
+      const targetTop = Math.max(0, activeEl.offsetTop - 2);
       els.pageSheet.scrollTo({ top: targetTop, behavior: activeIdx === 0 ? 'auto' : 'smooth' });
     }
 
