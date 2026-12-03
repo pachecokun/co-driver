@@ -114,6 +114,7 @@ const els = {
   camBtn: document.getElementById('cam-btn'),
   fullscreenBtn: document.getElementById('fullscreen-btn'),
   lobbyFullscreenBtn: document.getElementById('lobby-fullscreen-btn'),
+  lobbyRefreshBtn: document.getElementById('lobby-refresh-btn'),
 
   countdownOverlay: document.getElementById('countdown-overlay'),
   countdownText: document.getElementById('countdown-text'),
@@ -480,6 +481,43 @@ els.fullscreenBtn?.addEventListener('click', toggleFullscreen);
 els.lobbyFullscreenBtn?.addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', syncFullscreenButtons);
 document.addEventListener('webkitfullscreenchange', syncFullscreenButtons);
+
+// Mobile-friendly Force Refresh (busts iOS Safari & Android Chrome HTTP caches in 1 tap!)
+async function forceHardReload() {
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+els.lobbyRefreshBtn?.addEventListener('click', () => {
+  els.lobbyRefreshBtn.textContent = '⏳';
+  forceHardReload();
+});
+
+// Auto-detect newer GitHub Pages deploy via version.json and reload cleanly while in lobby!
+(function checkLatestVersion() {
+  const scriptEl = document.querySelector('script[src*="src/main.js"]');
+  const curVer = scriptEl ? new URL(scriptEl.src, window.location.href).searchParams.get('v') : null;
+  if (!curVer) return;
+  fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      if (data?.version && String(data.version) !== String(curVer) && mode === 'lobby') {
+        const lastAttempt = sessionStorage.getItem('codriver_reload_ver');
+        if (lastAttempt !== String(data.version)) {
+          sessionStorage.setItem('codriver_reload_ver', String(data.version));
+          forceHardReload();
+        }
+      }
+    })
+    .catch(() => {});
+})();
 
 els.sfxBtn.addEventListener('click', () => {
   audio.ensureStarted();
