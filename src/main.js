@@ -895,11 +895,27 @@ function enterGame() {
   }
 }
 
+function restoreActiveRoleHUD() {
+  els.topBar.classList.remove('hidden');
+  if (selectedRole === 'navigator' || selectedRole === 'solo-nav') {
+    driverUI.hide();
+    navigatorUI.show(selectedNotebookMode);
+  } else {
+    navigatorUI.hide();
+    driverUI.show(selectedRole === 'solo');
+    if (selectedRole === 'solo') {
+      driverUI.setShowCards(soloCardsEnabled);
+    }
+  }
+}
+
 function handleNetworkMessage(msg) {
   if (!msg || !msg.type) return;
 
   if (selectedRole === 'navigator') {
     if (msg.type === 'stageConfig') {
+      cancelBackgroundReplay();
+      replay.stop(camera);
       selectedSeed = msg.seed;
       selectedTheme = msg.theme;
       selectedWeather = msg.weather;
@@ -916,6 +932,7 @@ function handleNetworkMessage(msg) {
       els.finishScreen.classList.add('hidden');
       els.replayHud.classList.add('hidden');
       mode = 'playing';
+      restoreActiveRoleHUD();
     } else if (msg.type === 'countdown') {
       showCountdownVisual(msg.step);
     } else if (msg.type === 'state' && navState) {
@@ -1003,6 +1020,7 @@ function restartStage(newRandomSeed) {
   }
   els.finishScreen.classList.add('hidden');
   loadStageWorld(currentStageRequest());
+  restoreActiveRoleHUD();
   if (net && selectedRole === 'driver') {
     net.send({
       type: 'stageConfig',
